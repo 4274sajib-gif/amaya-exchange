@@ -2459,6 +2459,23 @@ font-weight:800;
   white-space: nowrap !important;
   border: 0 !important;
 }
+
+.popup-backdrop.show{opacity:1;visibility:visible}
+.popup-sheet.show{transform:translate(-50%,-50%) scale(1);opacity:1;visibility:visible}
+.select-btn-inline{
+    width:26px; height:26px;
+    border:1px solid #dfe3e9; border-radius:7px;
+    background:#eef2f6; color:#6B7280;
+    font-size:11px; font-weight:900;
+    display:flex; align-items:center; justify-content:center;
+    padding:0; cursor:pointer; flex-shrink:0;
+    transition:all .15s ease; font-family:inherit;
+}
+.select-btn-inline:active{transform:scale(.88)}
+.select-btn-inline.active{
+    background:#3B82F6; color:#fff; border-color:#3B82F6;
+    box-shadow:0 2px 6px rgba(59,130,246,.4);
+}
 </style>
 </head>
 <body>
@@ -2604,7 +2621,10 @@ font-weight:800;
 </div>
 <select id="agentOptionSelect" style="display:none"></select>
 </div>
-<button id="saveBtn" class="save" onclick="saveTransaction()">💾 Save</button>
+<div style="position:relative; width:100%; margin-top:6px;">
+  <button type="button" onclick="openPaidOutPopup(event)" style="position:absolute; top:50%; left:6px; transform:translateY(-50%); width:38px; height:38px; border:0; border-radius:8px; background:rgba(255,255,255,.2); color:#fff; font-size:18px; display:flex; align-items:center; justify-content:center; cursor:pointer; z-index:2;">↗️</button>
+  <button id="saveBtn" class="save" onclick="saveTransaction()" style="width:100%; height:50px; border:0; border-radius:12px; display:flex; align-items:center; justify-content:center;">💾 Save</button>
+</div>
 <div id="saveMsg" class="msg"></div>
 </div>
 </section>
@@ -2612,21 +2632,20 @@ font-weight:800;
 <section id="panelCustomer" class="panel">
 <div class="customer-filter-card">
 <div class="customer-filter-row">
-<div class="search-wrap">
-<input id="customerSearch" type="search" placeholder="🔍 Search..." autocomplete="off">
-<button id="searchSelectBtn" class="search-select-btn" onclick="toggleSelectMode()" title="Select Mode">
-<span id="searchSelectIcon">⚡</span>
-</button>
+<div class="cash-payment-display" onclick="openCashPopup()" style="width:100%; height:36px; border:1px solid #dfe3e9; border-radius:9px; background:linear-gradient(135deg,#065F46 0%,#047857 50%,#065F46 100%); color:#fff; display:flex; align-items:center; justify-content:center; gap:6px; padding:0 12px; font-size:11.5px; font-weight:900; font-variant-numeric:tabular-nums; cursor:pointer; box-shadow:0 2px 8px rgba(4,120,87,.3);">
+<span id="cashAmountDisplay">0.000 KD</span>
 </div>
 <div class="customer-date-wrap">
 <input id="customerTransactionDate" class="customer-date" type="text" autocomplete="off" readonly>
 <input id="customerDatePicker" type="date" onchange="selectCustomerDate(this.value)">
 </div>
 
-<button type="button" class="customer-page-dd-trigger" id="customerPageTrigger" onclick="openCustomerPageSheet()">
-<span class="txt" id="customerPageTriggerText">All Transaction</span>
-<span class="chev">▼</span>
-</button>
+<div class="customer-page-dd-trigger" id="customerPageTrigger" onclick="openCustomerPageSheet()" style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+  <span class="txt" id="customerPageTriggerText">All Transaction</span>
+  <button type="button" id="searchSelectBtn" class="select-btn-inline" onclick="event.stopPropagation(); toggleSelectMode();" style="width:26px; height:26px; border:1px solid #dfe3e9; border-radius:7px; background:#eef2f6; color:#6B7280; font-size:11px; font-weight:900; display:flex; align-items:center; justify-content:center; padding:0; cursor:pointer;">
+    <span id="searchSelectIcon">⚡</span>
+  </button>
+</div>
 <select id="customerPageSelect" style="display:none;">
 <option value="ALL_TRANSACTIONS">All Transaction</option>
 </select>
@@ -3212,7 +3231,7 @@ if(typeof refreshCustomerCustomUI==='function')refreshCustomerCustomUI();
 function updateCustomerDropdown(){
 const select=$('customerPageSelect');
 if(!select)return;
-const search=$('customerSearch').value.trim().toLowerCase();
+const search='';
 const oldValue=select.value;
 select.innerHTML='';
 const all=document.createElement('option');
@@ -3366,6 +3385,7 @@ renderTransactionCustomerDropdown();
 renderAgentDropdowns();
 updateCustomerDropdown();
 updateTotalDue();
+updateMyCashDisplay();
 setNotes(transactionType==='পেমেন্ট'?notesData.paymentNotes:notesData.dueNotes);
 applyRoleAccess(activePanel);
 updateAgentOptionDropdown();
@@ -3899,7 +3919,7 @@ updateTotalDue()
 
 function renderCustomerTransactionsLocal(customerId){
 const list=$('customerList');
-const transactions=getCustomerTransactions(customerId);
+const transactions=getCustomerTransactions(customerId).filter(t => String(t.note).trim() !== 'Paid Out');
 const customer=findCustomer(customerId);
 if(customer){
 $('selectedDueAmount').innerHTML=fmtKD(getCustomerDue(customer))+' <span>KD</span>'
@@ -3944,6 +3964,7 @@ const list=$('customerList');
 const selectedDate=$('customerTransactionDate').value;
 const activeIds=new Set(customerData.filter(isActive).map(c=>String(c.customerId)));
 const allForActiveCustomers=allTransactionsData.filter(t=>{
+if (String(t.note).trim() === 'Paid Out') return false; 
 const cid=String(t.customerId||'').trim();
 if(cid&&activeIds.has(cid))return true;
 if(!cid)return true;
@@ -6117,13 +6138,6 @@ setTimeout(adjustListHeights,30);return
 renderCustomerInfo(c);
 renderCustomerTransactionsLocal(c.customerId)
 });
-$('customerSearch').addEventListener('input',function(){
-const id=$('customerPageSelect').value;
-updateCustomerDropdown();
-const s=$('customerPageSelect');
-if(id&&[...s.options].some(o=>o.value===id))s.value=id;
-setTimeout(adjustListHeights,50)
-});
 $('customerTransactionDate').addEventListener('change',function(){
 if($('customerPageSelect').value==='ALL_TRANSACTIONS'){renderAllCustomerTransactions()}
 });
@@ -6644,7 +6658,233 @@ function updateAgentMiniPopup(){
   const iconEl = $('agentMiniPopup')?.querySelector('.popup-icon');
   if(iconEl) iconEl.textContent = agentSelectedKeys.size;
 }
+function openPaidOutPopup(e) {
+  if(e) e.stopPropagation();
+  const backdrop = $('paidOutBackdrop');
+  const popup = $('paidOutPopup');
+  if(backdrop) backdrop.classList.add('show');
+  if(popup) { popup.style.opacity='1'; popup.style.visibility='visible'; popup.style.transform='translate(-50%,-50%) scale(1)'; }
+  if($('paidOutAmount')) $('paidOutAmount').value = '';
+  if($('paidOutDescription')) $('paidOutDescription').value = '';
+  
+  const today = new Date();
+  const yyyy = today.getFullYear();
+  const mm = String(today.getMonth() + 1).padStart(2, '0');
+  const dd = String(today.getDate()).padStart(2, '0');
+  if($('paidOutDate')) $('paidOutDate').value = `${yyyy}-${mm}-${dd}`;
+}
+
+function closePaidOutPopup() {
+  const backdrop = $('paidOutBackdrop');
+  const popup = $('paidOutPopup');
+  if(backdrop) backdrop.classList.remove('show');
+  if(popup) { popup.style.opacity='0'; popup.style.visibility='hidden'; popup.style.transform='translate(-50%,-50%) scale(.9)'; }
+}
+
+async function savePaidOut() {
+  const amount = number($('paidOutAmount').value);
+  const description = String($('paidOutDescription').value || '').trim();
+  const dateInput = $('paidOutDate').value;
+  
+  if(amount <= 0) return showToast('⚠️ সঠিক এমাউন্ট দিন');
+  if(!dateInput) return showToast('⚠️ তারিখ নির্বাচন করুন');
+  
+  const formattedDate = formatDate(dateInput);
+  const transactionId = createTransactionId();
+  
+  const localTransaction = {
+    date: formattedDate, 
+    customerId: 'ADMIN_PAID_OUT',     
+    customerName: 'Admin Expense',    
+    kdAmount: amount, 
+    bdAmount: 0,
+    type: 'পেমেন্ট', 
+    note: 'Paid Out', 
+    description: description || 'Admin Paid Out',
+    agentOption: '', 
+    transactionId: transactionId, 
+    timestamp: new Date().toISOString(), 
+    agentName: currentUser?.username || 'Admin', 
+    rowNumber: 0, 
+    pending: true
+  };
+  
+  await saveTransactionsLocal([localTransaction]);
+  allTransactionsData.push(localTransaction);
+  
+  updateTotalDue();
+  updateMyCashDisplay();
+  renderLocalData();
+  
+  closePaidOutPopup();
+  showToast('✓ Paid Out সেভ হয়েছে: -' + amount.toFixed(3) + ' KD');
+  setTimeout(() => { syncPendingTransactions(); }, 50);
+}
+
+function calculateMyCash(){
+  let cash = 0;
+  allTransactionsData.forEach(t => {
+    const kd = number(t.kdAmount);
+    if(kd <= 0) return;
+    const note = String(t.note || '').trim().toLowerCase();
+    if (isCashTransaction(t)) cash += kd; 
+    else if (isPaymentTransaction(t)) {
+      if (note === 'paid out') cash -= kd; 
+      else cash += kd; 
+    }
+  });
+  return cash;
+}
+
+function updateMyCashDisplay(){
+  const el = $('cashAmountDisplay');
+  if(!el) return;
+  const cash = calculateMyCash();
+  el.textContent = (cash < 0 ? '−' : '') + Math.abs(cash).toFixed(3) + ' KD';
+}
+
+function openCashPopup(){
+  const c = calculateMyCash();
+  
+  let cashIn = 0, paymentIn = 0, paidOut = 0;
+  allTransactionsData.forEach(t => {
+    const kd = number(t.kdAmount);
+    if(kd <= 0) return;
+    const note = String(t.note || '').trim().toLowerCase();
+    if(isCashTransaction(t)) cashIn += kd;
+    else if(isPaymentTransaction(t)){
+        if(note === 'paid out') paidOut += kd;
+        else paymentIn += kd;
+    }
+  });
+
+  const paidOutTxns = allTransactionsData.filter(t => String(t.note).trim() === 'Paid Out');
+
+  const popup = document.createElement('div');
+  popup.style.cssText = `
+    position:fixed; inset:0; background:rgba(15,23,42,.6); backdrop-filter:blur(4px);
+    display:flex; align-items:center; justify-content:center; z-index:9999; padding:20px;
+    overflow-y:auto;
+  `;
+  popup.innerHTML = `
+    <div style="background:#fff; border-radius:20px; padding:24px; width:100%; max-width:380px; box-shadow:0 20px 60px rgba(0,0,0,.4); max-height:90vh; overflow-y:auto;">
+      <div style="text-align:center; margin-bottom:20px;">
+        <div style="font-size:40px; margin-bottom:8px;">💰</div>
+        <div style="font-size:16px; font-weight:900; color:#0F172A;">আমার কাছে ক্যাশ</div>
+      </div>
+      <div style="background:linear-gradient(135deg,#065F46,#047857); border-radius:16px; padding:20px; text-align:center; margin-bottom:16px;">
+        <div style="font-size:10px; color:#A7F3D0; font-weight:900; letter-spacing:1px; margin-bottom:6px;">মোট ক্যাশ ব্যালেন্স</div>
+        <div style="font-size:32px; font-weight:900; color:#fff;">${(c<0?'−':'')}${Math.abs(c).toFixed(3)} <span style="font-size:14px; opacity:.85;">KD</span></div>
+      </div>
+      <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:16px;">
+        <div style="background:#F0FDF4; border:1px solid #BBF7D0; border-radius:10px; padding:10px; text-align:center;">
+          <div style="font-size:9px; font-weight:900; color:#166534; margin-bottom:4px;">💵 নগদ</div>
+          <div style="font-size:12px; font-weight:900; color:#166534;">${cashIn.toFixed(3)}</div>
+        </div>
+        <div style="background:#F0FDF4; border:1px solid #BBF7D0; border-radius:10px; padding:10px; text-align:center;">
+          <div style="font-size:9px; font-weight:900; color:#166534; margin-bottom:4px;">↘️ পেমেন্ট</div>
+          <div style="font-size:12px; font-weight:900; color:#166534;">${paymentIn.toFixed(3)}</div>
+        </div>
+        <div style="background:#FEF3C7; border:1px solid #FDE68A; border-radius:10px; padding:10px; text-align:center;">
+          <div style="font-size:9px; font-weight:900; color:#92400E; margin-bottom:4px;">↗️ দিয়েছি</div>
+          <div style="font-size:12px; font-weight:900; color:#92400E;">${paidOut.toFixed(3)}</div>
+        </div>
+      </div>
+      <button onclick="showPaidOutListPopup()" style="width:100%; height:44px; border:1px solid #FDE68A; border-radius:12px; background:#FEF3C7; color:#92400E; font-size:13px; font-weight:900; cursor:pointer; font-family:inherit; margin-bottom:8px;">
+        📋 Paid Out লিস্ট দেখুন (${paidOutTxns.length} টি)
+      </button>
+      <button onclick="this.closest('div[style*=fixed]').remove()" style="width:100%; height:44px; border:0; border-radius:12px; background:#111827; color:#fff; font-size:14px; font-weight:900; cursor:pointer; font-family:inherit;">✓ বন্ধ করুন</button>
+    </div>
+  `;
+  popup.addEventListener('click', (e) => {
+    if(e.target === popup) popup.remove();
+  });
+  document.body.appendChild(popup);
+}
+function showPaidOutListPopup(){
+  const paidOutTxns = allTransactionsData
+    .filter(t => String(t.note).trim() === 'Paid Out')
+    .sort((a, b) => {
+      const ta = new Date(a.timestamp || 0).getTime();
+      const tb = new Date(b.timestamp || 0).getTime();
+      return tb - ta;
+    });
+  
+  let listHTML = '';
+  if(paidOutTxns.length === 0){
+    listHTML = '<div style="text-align:center; padding:40px 20px; color:#94A3B8; font-size:13px; font-weight:700;">এখনো কোনো Paid Out নেই</div>';
+  } else {
+    listHTML = paidOutTxns.map(t => {
+      const kd = number(t.kdAmount);
+      const d = String(t.date || '').trim();
+      const desc = String(t.description || '').trim() || 'Admin Paid Out';
+      return `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 14px; background:#FEF3C7; border:1px solid #FDE68A; border-radius:10px; margin-bottom:8px;">
+          <div style="min-width:0;">
+            <div style="font-size:12px; font-weight:900; color:#92400E;">${d}</div>
+            <div style="font-size:10px; color:#B45309; font-weight:700; margin-top:2px;">${desc}</div>
+          </div>
+          <div style="font-size:14px; font-weight:900; color:#DC2626; white-space:nowrap; margin-left:10px;">−${kd.toFixed(3)} KD</div>
+        </div>
+      `;
+    }).join('');
+  }
+  
+  const totalPaidOut = paidOutTxns.reduce((s, t) => s + number(t.kdAmount), 0);
+  
+  const popup = document.createElement('div');
+  popup.style.cssText = `
+    position:fixed; inset:0; background:rgba(15,23,42,.75); backdrop-filter:blur(6px);
+    display:flex; align-items:center; justify-content:center; z-index:10000; padding:20px;
+    overflow-y:auto;
+  `;
+  popup.innerHTML = `
+    <div style="background:#fff; border-radius:20px; padding:22px; width:100%; max-width:400px; box-shadow:0 20px 60px rgba(0,0,0,.5); max-height:85vh; display:flex; flex-direction:column;">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+        <div style="font-size:15px; font-weight:900; color:#0F172A;">↗️ Paid Out লিস্ট</div>
+        <button onclick="this.closest('div[style*=fixed]').remove()" style="width:30px; height:30px; border:0; border-radius:8px; background:#F1F5F9; color:#64748B; font-size:14px; font-weight:900; cursor:pointer; padding:0;">✕</button>
+      </div>
+      <div style="overflow-y:auto; flex:1;">${listHTML}</div>
+      <div style="margin-top:14px; padding-top:12px; border-top:1px dashed #E2E8F0; text-align:center;">
+        <div style="font-size:10px; color:#64748B; font-weight:700; margin-bottom:2px;">মোট Paid Out</div>
+        <div style="font-size:18px; font-weight:900; color:#DC2626;">−${totalPaidOut.toFixed(3)} KD</div>
+      </div>
+    </div>
+  `;
+  popup.addEventListener('click', (e) => {
+    if(e.target === popup) popup.remove();
+  });
+  document.body.appendChild(popup);
+}
 </script>
+
+<!-- ★ Paid Out Popup ★ -->
+<div class="popup-backdrop" id="paidOutBackdrop" onclick="closePaidOutPopup()" style="position:fixed; inset:0; background:rgba(15,23,42,.6); backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); opacity:0; visibility:hidden; transition:all .25s ease; z-index:9998;"></div>
+<div class="popup-sheet" id="paidOutPopup" style="position:fixed; left:50%; top:50%; transform:translate(-50%,-50%) scale(.9); width:90%; max-width:360px; background:#fff; border-radius:20px; padding:22px 20px; box-shadow:0 20px 60px rgba(0,0,0,.4); z-index:9999; opacity:0; visibility:hidden; transition:all .25s cubic-bezier(.34,1.56,.64,1); max-height:90vh; overflow-y:auto;">
+  <div style="width:50px;height:50px;border-radius:50%;background:#FEF3C7;color:#D97706;display:flex;align-items:center;justify-content:center;font-size:24px;margin:0 auto 12px;">↗️</div>
+  <div style="font-size:16px;font-weight:900;text-align:center;margin-bottom:4px;color:#0F172A;">আমি পেমেন্ট করেছি</div>
+  <div style="font-size:11px;color:#64748B;text-align:center;margin-bottom:16px;line-height:1.4;">এই টাকা আপনার ক্যাশ থেকে মাইনাস হবে। কাস্টমারের লিস্টে দেখাবে না।</div>
+
+  <div style="margin-bottom:12px;">
+    <label style="display:block;font-size:10px;font-weight:800;color:#475569;margin-bottom:6px;text-transform:uppercase;">Date (তারিখ)</label>
+    <input type="date" id="paidOutDate" style="width:100%;height:44px;font-size:14px;font-weight:700;border:2px solid #E2E8F0;background:#F8FAFC;border-radius:12px;color:#172033;outline:none;padding:0 12px;font-family:inherit;">
+  </div>
+
+  <div style="margin-bottom:12px;">
+    <label style="display:block;font-size:10px;font-weight:800;color:#475569;margin-bottom:6px;text-transform:uppercase;">KD Amount</label>
+    <input type="number" id="paidOutAmount" placeholder="0.000" step="0.001" style="width:100%;height:50px;font-size:18px;font-weight:900;text-align:center;border:2px solid #E2E8F0;background:#F8FAFC;border-radius:12px;color:#DC2626;outline:none;font-family:inherit;">
+  </div>
+
+  <div style="margin-bottom:16px;">
+    <label style="display:block;font-size:10px;font-weight:800;color:#475569;margin-bottom:6px;text-transform:uppercase;">Description (কী কাজে?)</label>
+    <input type="text" id="paidOutDescription" placeholder="যেমন: অফিস ভাড়া, Agent কে দিলাম..." style="width:100%;height:44px;font-size:13px;font-weight:600;border:2px solid #E2E8F0;background:#F8FAFC;border-radius:12px;color:#172033;outline:none;padding:0 12px;font-family:inherit;">
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+    <button type="button" onclick="closePaidOutPopup()" style="height:46px;border:1px solid #E2E8F0;border-radius:10px;background:#fff;color:#64748B;font-size:13px;font-weight:800;cursor:pointer;font-family:inherit;">বাতিল</button>
+    <button type="button" onclick="savePaidOut()" style="height:46px;border:0;border-radius:10px;background:linear-gradient(135deg,#DC2626,#B91C1C);color:#fff;font-size:13px;font-weight:800;cursor:pointer;font-family:inherit;">সেভ করুন</button>
+  </div>
+</div>
 <script>
 if('serviceWorker' in navigator){
 window.addEventListener('load',()=>{
