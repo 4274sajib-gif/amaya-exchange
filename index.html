@@ -6710,10 +6710,6 @@ async function savePaidOut() {
   };
   
   await saveTransactionsLocal([localTransaction]);
-  const verifyTx = await dbGet('transactions', 'TX:' + transactionId);
-  console.log('=== PAID OUT DEBUG ===');
-  console.log('Description in DB:', verifyTx ? verifyTx.description : 'NOT FOUND');
-  console.log('Full object:', verifyTx);
   allTransactionsData.push(localTransaction);
   
   updateTotalDue();
