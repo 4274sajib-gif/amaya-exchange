@@ -6782,7 +6782,7 @@ function openCashPopup(){
   const sajibBudget = sajibPaidOutBD - sajibSaleBD - otherAgentPaymentBD;
   const budgetNegative = sajibBudget < 0;
   const budgetAbs = Math.abs(sajibBudget);
-  const budgetSign = budgetNegative ? '−' : '+';
+  const budgetSign = budgetNegative ? '−' : '';
   const kdNegative = c < 0;
 
   const popup = document.createElement('div');
@@ -6802,12 +6802,12 @@ function openCashPopup(){
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px;">
         <!-- KD কার্ড — মাইনাস হলে লাল -->
                 <div style="background:linear-gradient(135deg,${c<0?'#DC2626,#B91C1C':'#065F46,#047857'}); border-radius:16px; padding:18px 12px; text-align:center; box-shadow:0 4px 14px ${c<0?'rgba(220,38,38,.35)':'rgba(4,120,87,.25)'};">
-          <div style="font-size:9.5px; color:${c<0?'#FECACA':'#A7F3D0'}; font-weight:900; letter-spacing:.8px; margin-bottom:8px; text-transform:uppercase;">মোট ক্যাশ (KD)</div>
+          <div style="font-size:9.5px; color:${c<0?'#FECACA':'#A7F3D0'}; font-weight:900; letter-spacing:.8px; margin-bottom:8px; text-transform:uppercase;">মোট ক্যাশ</div>
           <div style="font-size:22px; font-weight:900; color:#fff; line-height:1; white-space:nowrap; font-variant-numeric:tabular-nums;">${(c<0?'−':'')}${Math.abs(c).toFixed(3)} <span style="font-size:11px; opacity:.85; font-weight:800; margin-left:2px;">KD</span></div>
         </div>
         <!-- BD বাজেট কার্ড — মাইনাস হলে লাল -->
         <div style="background:linear-gradient(135deg,${budgetNegative?'#DC2626,#B91C1C':'#065F46,#047857'}); border-radius:16px; padding:18px 12px; text-align:center; box-shadow:0 4px 14px ${budgetNegative?'rgba(220,38,38,.35)':'rgba(4,120,87,.25)'};">
-          <div style="font-size:9.5px; color:${budgetNegative?'#FECACA':'#A7F3D0'}; font-weight:900; letter-spacing:.8px; margin-bottom:8px; text-transform:uppercase;">Sajib বাজেট (BD)</div>
+          <div style="font-size:9.5px; color:${budgetNegative?'#FECACA':'#A7F3D0'}; font-weight:900; letter-spacing:.8px; margin-bottom:8px; text-transform:uppercase;">অবশিষ্ট টাকা</div>
           <div style="font-size:22px; font-weight:900; color:#fff; line-height:1; white-space:nowrap; font-variant-numeric:tabular-nums;">${budgetSign}${fmtIndian(budgetAbs)} <span style="font-size:11px; opacity:.85; font-weight:800; margin-left:2px;">TK</span></div>
         </div>
       </div>
