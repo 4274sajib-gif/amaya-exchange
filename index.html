@@ -6665,6 +6665,7 @@ function openPaidOutPopup(e) {
   if(backdrop) backdrop.classList.add('show');
   if(popup) { popup.style.opacity='1'; popup.style.visibility='visible'; popup.style.transform='translate(-50%,-50%) scale(1)'; }
   if($('paidOutAmount')) $('paidOutAmount').value = '';
+  if($('paidOutBdAmount')) $('paidOutBdAmount').value = '';
   if($('paidOutDescription')) $('paidOutDescription').value = '';
   
   const today = new Date();
@@ -6683,10 +6684,12 @@ function closePaidOutPopup() {
 
 async function savePaidOut() {
   const amount = number($('paidOutAmount').value);
+  const bdAmount = number($('paidOutBdAmount').value);
   const description = String($('paidOutDescription').value || '').trim();
   const dateInput = $('paidOutDate').value;
+   console.log('PaidOut description:', description);
   
-  if(amount <= 0) return showToast('⚠️ সঠিক এমাউন্ট দিন');
+  if(amount <= 0 && bdAmount <= 0) return showToast('⚠️ KD অথবা BD এমাউন্ট দিন');
   if(!dateInput) return showToast('⚠️ তারিখ নির্বাচন করুন');
   
   const formattedDate = formatDate(dateInput);
@@ -6697,7 +6700,7 @@ async function savePaidOut() {
     customerId: 'ADMIN_PAID_OUT',     
     customerName: 'Admin Expense',    
     kdAmount: amount, 
-    bdAmount: 0,
+    bdAmount: bdAmount,
     type: 'পেমেন্ট', 
     note: 'Paid Out', 
     description: description || 'Admin Paid Out',
@@ -6717,7 +6720,10 @@ async function savePaidOut() {
   renderLocalData();
   
   closePaidOutPopup();
-  showToast('✓ Paid Out সেভ হয়েছে: -' + amount.toFixed(3) + ' KD');
+  const parts = [];
+  if(amount > 0) parts.push('-' + amount.toFixed(3) + ' KD');
+  if(bdAmount > 0) parts.push('-' + fmtIndian(bdAmount) + ' TK');
+  showToast('✓ Paid Out সেভ হয়েছে: ' + parts.join(' / '));
   setTimeout(() => { syncPendingTransactions(); }, 50);
 }
 
@@ -6746,19 +6752,38 @@ function updateMyCashDisplay(){
 function openCashPopup(){
   const c = calculateMyCash();
   
-  let cashIn = 0, paymentIn = 0, paidOut = 0;
+  const paidOutTxns = allTransactionsData.filter(t => String(t.note).trim() === 'Paid Out');
+  
+  // Sajib-এর Paid Out BD
+  let sajibPaidOutBD = 0;
+  paidOutTxns.forEach(t => { sajibPaidOutBD += number(t.bdAmount); });
+  
+  // Sajib-এর Sale BD
+  let sajibSaleBD = 0;
   allTransactionsData.forEach(t => {
-    const kd = number(t.kdAmount);
-    if(kd <= 0) return;
-    const note = String(t.note || '').trim().toLowerCase();
-    if(isCashTransaction(t)) cashIn += kd;
-    else if(isPaymentTransaction(t)){
-        if(note === 'paid out') paidOut += kd;
-        else paymentIn += kd;
+    if(String(t.note || '').trim() === 'Paid Out') return;
+    if(String(t.agentName || '').trim() !== 'Sajib') return;
+    if(isDueTransaction(t) || isCashTransaction(t)){
+      sajibSaleBD += number(t.bdAmount);
     }
   });
-
-  const paidOutTxns = allTransactionsData.filter(t => String(t.note).trim() === 'Paid Out');
+  
+  // অন্য এজেন্টদের Payment BD (Sajib ছাড়া)
+  let otherAgentPaymentBD = 0;
+  allTransactionsData.forEach(t => {
+    if(String(t.note || '').trim() === 'Paid Out') return;
+    const agentName = String(t.agentName || '').trim();
+    if(!agentName || agentName === 'Sajib') return;
+    if(isPaymentTransaction(t)){
+      otherAgentPaymentBD += number(t.bdAmount);
+    }
+  });
+  
+  const sajibBudget = sajibPaidOutBD - sajibSaleBD - otherAgentPaymentBD;
+  const budgetNegative = sajibBudget < 0;
+  const budgetAbs = Math.abs(sajibBudget);
+  const budgetSign = budgetNegative ? '−' : '+';
+  const kdNegative = c < 0;
 
   const popup = document.createElement('div');
   popup.style.cssText = `
@@ -6772,24 +6797,44 @@ function openCashPopup(){
         <div style="font-size:40px; margin-bottom:8px;">💰</div>
         <div style="font-size:16px; font-weight:900; color:#0F172A;">আমার কাছে ক্যাশ</div>
       </div>
-      <div style="background:linear-gradient(135deg,#065F46,#047857); border-radius:16px; padding:20px; text-align:center; margin-bottom:16px;">
-        <div style="font-size:10px; color:#A7F3D0; font-weight:900; letter-spacing:1px; margin-bottom:6px;">মোট ক্যাশ ব্যালেন্স</div>
-        <div style="font-size:32px; font-weight:900; color:#fff;">${(c<0?'−':'')}${Math.abs(c).toFixed(3)} <span style="font-size:14px; opacity:.85;">KD</span></div>
-      </div>
-      <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:16px;">
-        <div style="background:#F0FDF4; border:1px solid #BBF7D0; border-radius:10px; padding:10px; text-align:center;">
-          <div style="font-size:9px; font-weight:900; color:#166534; margin-bottom:4px;">💵 নগদ</div>
-          <div style="font-size:12px; font-weight:900; color:#166534;">${cashIn.toFixed(3)}</div>
+
+      <!-- ★ উপরে ২টি কার্ড: বামে KD, ডানে Sajib বাজেট ★ -->
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px;">
+        <!-- KD কার্ড — মাইনাস হলে লাল -->
+                <div style="background:linear-gradient(135deg,${c<0?'#DC2626,#B91C1C':'#065F46,#047857'}); border-radius:16px; padding:18px 12px; text-align:center; box-shadow:0 4px 14px ${c<0?'rgba(220,38,38,.35)':'rgba(4,120,87,.25)'};">
+          <div style="font-size:9.5px; color:${c<0?'#FECACA':'#A7F3D0'}; font-weight:900; letter-spacing:.8px; margin-bottom:8px; text-transform:uppercase;">মোট ক্যাশ (KD)</div>
+          <div style="font-size:22px; font-weight:900; color:#fff; line-height:1; white-space:nowrap; font-variant-numeric:tabular-nums;">${(c<0?'−':'')}${Math.abs(c).toFixed(3)} <span style="font-size:11px; opacity:.85; font-weight:800; margin-left:2px;">KD</span></div>
         </div>
-        <div style="background:#F0FDF4; border:1px solid #BBF7D0; border-radius:10px; padding:10px; text-align:center;">
-          <div style="font-size:9px; font-weight:900; color:#166534; margin-bottom:4px;">↘️ পেমেন্ট</div>
-          <div style="font-size:12px; font-weight:900; color:#166534;">${paymentIn.toFixed(3)}</div>
-        </div>
-        <div style="background:#FEF3C7; border:1px solid #FDE68A; border-radius:10px; padding:10px; text-align:center;">
-          <div style="font-size:9px; font-weight:900; color:#92400E; margin-bottom:4px;">↗️ দিয়েছি</div>
-          <div style="font-size:12px; font-weight:900; color:#92400E;">${paidOut.toFixed(3)}</div>
+        <!-- BD বাজেট কার্ড — মাইনাস হলে লাল -->
+        <div style="background:linear-gradient(135deg,${budgetNegative?'#DC2626,#B91C1C':'#065F46,#047857'}); border-radius:16px; padding:18px 12px; text-align:center; box-shadow:0 4px 14px ${budgetNegative?'rgba(220,38,38,.35)':'rgba(4,120,87,.25)'};">
+          <div style="font-size:9.5px; color:${budgetNegative?'#FECACA':'#A7F3D0'}; font-weight:900; letter-spacing:.8px; margin-bottom:8px; text-transform:uppercase;">Sajib বাজেট (BD)</div>
+          <div style="font-size:22px; font-weight:900; color:#fff; line-height:1; white-space:nowrap; font-variant-numeric:tabular-nums;">${budgetSign}${fmtIndian(budgetAbs)} <span style="font-size:11px; opacity:.85; font-weight:800; margin-left:2px;">TK</span></div>
         </div>
       </div>
+
+      <!-- Sajib-এর বাজেট বিস্তারিত -->
+      <div style="padding:14px; border-radius:14px; background:${budgetNegative ? 'linear-gradient(135deg,#DC2626,#B91C1C)' : 'linear-gradient(135deg,#065F46,#047857)'}; color:#fff; margin-bottom:16px;">
+        <div style="font-size:10px; font-weight:900; letter-spacing:.5px; opacity:.85; margin-bottom:8px; text-transform:uppercase;">🏷️ Sajib-এর বাজেট</div>
+        <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; margin-bottom:4px;">
+          <span style="opacity:.85;">Paid Out:</span>
+          <span style="font-weight:900;">+${fmtIndian(sajibPaidOutBD)} TK</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; margin-bottom:4px;">
+          <span style="opacity:.85;">Sale (Sajib):</span>
+          <span style="font-weight:900;">−${fmtIndian(sajibSaleBD)} TK</span>
+        </div>
+        ${otherAgentPaymentBD > 0 ? `
+        <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; margin-bottom:4px;">
+          <span style="opacity:.85;">Payment (অন্য এজেন্ট):</span>
+          <span style="font-weight:900;">−${fmtIndian(otherAgentPaymentBD)} TK</span>
+        </div>
+        ` : ''}
+        <div style="border-top:1px dashed rgba(255,255,255,.3); padding-top:8px; display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:11px; font-weight:900; opacity:.9;">বাকি:</span>
+          <span style="font-size:20px; font-weight:900; font-variant-numeric:tabular-nums;">${budgetSign}${fmtIndian(budgetAbs)} <span style="font-size:10px; opacity:.85; font-weight:800;">TK</span></span>
+        </div>
+      </div>
+
       <button onclick="showPaidOutListPopup()" style="width:100%; height:44px; border:1px solid #FDE68A; border-radius:12px; background:#FEF3C7; color:#92400E; font-size:13px; font-weight:900; cursor:pointer; font-family:inherit; margin-bottom:8px;">
         📋 Paid Out লিস্ট দেখুন (${paidOutTxns.length} টি)
       </button>
@@ -6816,21 +6861,26 @@ function showPaidOutListPopup(){
   } else {
     listHTML = paidOutTxns.map(t => {
       const kd = number(t.kdAmount);
+      const bd = number(t.bdAmount);
       const d = String(t.date || '').trim();
       const desc = String(t.description || '').trim() || 'Admin Paid Out';
+      const amountParts = [];
+      if(kd > 0) amountParts.push('−' + kd.toFixed(3) + ' KD');
+      if(bd > 0) amountParts.push('−' + fmtIndian(bd) + ' TK');
       return `
         <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 14px; background:#FEF3C7; border:1px solid #FDE68A; border-radius:10px; margin-bottom:8px;">
           <div style="min-width:0;">
             <div style="font-size:12px; font-weight:900; color:#92400E;">${d}</div>
             <div style="font-size:10px; color:#B45309; font-weight:700; margin-top:2px;">${desc}</div>
           </div>
-          <div style="font-size:14px; font-weight:900; color:#DC2626; white-space:nowrap; margin-left:10px;">−${kd.toFixed(3)} KD</div>
+          <div style="font-size:13px; font-weight:900; color:#DC2626; white-space:nowrap; margin-left:10px; text-align:right; line-height:1.3;">${amountParts.join('<br>')}</div>
         </div>
       `;
     }).join('');
   }
   
-  const totalPaidOut = paidOutTxns.reduce((s, t) => s + number(t.kdAmount), 0);
+  const totalPaidOutKD = paidOutTxns.reduce((s, t) => s + number(t.kdAmount), 0);
+  const totalPaidOutBD = paidOutTxns.reduce((s, t) => s + number(t.bdAmount), 0);
   
   const popup = document.createElement('div');
   popup.style.cssText = `
@@ -6847,7 +6897,8 @@ function showPaidOutListPopup(){
       <div style="overflow-y:auto; flex:1;">${listHTML}</div>
       <div style="margin-top:14px; padding-top:12px; border-top:1px dashed #E2E8F0; text-align:center;">
         <div style="font-size:10px; color:#64748B; font-weight:700; margin-bottom:2px;">মোট Paid Out</div>
-        <div style="font-size:18px; font-weight:900; color:#DC2626;">−${totalPaidOut.toFixed(3)} KD</div>
+        ${totalPaidOutKD > 0 ? `<div style="font-size:16px; font-weight:900; color:#DC2626;">−${totalPaidOutKD.toFixed(3)} KD</div>` : ''}
+        ${totalPaidOutBD > 0 ? `<div style="font-size:16px; font-weight:900; color:#DC2626; margin-top:2px;">−${fmtIndian(totalPaidOutBD)} TK</div>` : ''}
       </div>
     </div>
   `;
@@ -6870,9 +6921,15 @@ function showPaidOutListPopup(){
     <input type="date" id="paidOutDate" style="width:100%;height:44px;font-size:14px;font-weight:700;border:2px solid #E2E8F0;background:#F8FAFC;border-radius:12px;color:#172033;outline:none;padding:0 12px;font-family:inherit;">
   </div>
 
-  <div style="margin-bottom:12px;">
-    <label style="display:block;font-size:10px;font-weight:800;color:#475569;margin-bottom:6px;text-transform:uppercase;">KD Amount</label>
-    <input type="number" id="paidOutAmount" placeholder="0.000" step="0.001" style="width:100%;height:50px;font-size:18px;font-weight:900;text-align:center;border:2px solid #E2E8F0;background:#F8FAFC;border-radius:12px;color:#DC2626;outline:none;font-family:inherit;">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+    <div>
+      <label style="display:block;font-size:10px;font-weight:800;color:#475569;margin-bottom:6px;text-transform:uppercase;">KD Amount</label>
+      <input type="number" id="paidOutAmount" placeholder="0.000" step="0.001" style="width:100%;height:50px;font-size:16px;font-weight:900;text-align:center;border:2px solid #E2E8F0;background:#F8FAFC;border-radius:12px;color:#DC2626;outline:none;font-family:inherit;">
+    </div>
+    <div>
+      <label style="display:block;font-size:10px;font-weight:800;color:#475569;margin-bottom:6px;text-transform:uppercase;">BD Amount</label>
+      <input type="number" id="paidOutBdAmount" placeholder="0" step="1" style="width:100%;height:50px;font-size:16px;font-weight:900;text-align:center;border:2px solid #E2E8F0;background:#F8FAFC;border-radius:12px;color:#16A34A;outline:none;font-family:inherit;">
+    </div>
   </div>
 
   <div style="margin-bottom:16px;">
