@@ -6874,8 +6874,8 @@ function showPaidOutListPopup(){
       const d = String(t.date || '').trim();
       const desc = String(t.description || '').trim() || 'Admin Paid Out';
       const amountParts = [];
-      if(kd > 0) amountParts.push('−' + kd.toFixed(3) + ' KD');
-      if(bd > 0) amountParts.push('−' + fmtIndian(bd) + ' TK');
+      if(kd > 0) amountParts.push(kd.toFixed(3) + ' KD');
+      if(bd > 0) amountParts.push(fmtIndian(bd) + ' TK');
       return `
         <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 14px; background:#FEF3C7; border:1px solid #FDE68A; border-radius:10px; margin-bottom:8px;">
           <div style="min-width:0;">
@@ -6906,8 +6906,8 @@ function showPaidOutListPopup(){
       <div style="overflow-y:auto; flex:1;">${listHTML}</div>
       <div style="margin-top:14px; padding-top:12px; border-top:1px dashed #E2E8F0; text-align:center;">
         <div style="font-size:10px; color:#64748B; font-weight:700; margin-bottom:2px;">মোট Paid Out</div>
-        ${totalPaidOutKD > 0 ? `<div style="font-size:16px; font-weight:900; color:#DC2626;">−${totalPaidOutKD.toFixed(3)} KD</div>` : ''}
-        ${totalPaidOutBD > 0 ? `<div style="font-size:16px; font-weight:900; color:#DC2626; margin-top:2px;">−${fmtIndian(totalPaidOutBD)} TK</div>` : ''}
+        ${totalPaidOutKD > 0 ? `<div style="font-size:16px; font-weight:900; color:#DC2626;">${totalPaidOutKD.toFixed(3)} KD</div>` : ''}
+        ${totalPaidOutBD > 0 ? `<div style="font-size:16px; font-weight:900; color:#DC2626; margin-top:2px;">${fmtIndian(totalPaidOutBD)} TK</div>` : ''}
       </div>
     </div>
   `;
