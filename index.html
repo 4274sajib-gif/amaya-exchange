@@ -6682,6 +6682,13 @@ function closePaidOutPopup() {
   if(popup) { popup.style.opacity='0'; popup.style.visibility='hidden'; popup.style.transform='translate(-50%,-50%) scale(.9)'; }
 }
 
+function formatPaidOutBD(input){
+  let raw = input.value.replace(/[^\d]/g, '');
+  if(!raw){ input.value = ''; return; }
+  raw = raw.replace(/^0+(?=\d)/, '');
+  input.value = Number(raw).toLocaleString('en-IN');
+}
+
 async function savePaidOut() {
   const amount = number($('paidOutAmount').value);
   const bdAmount = number($('paidOutBdAmount').value);
@@ -6944,7 +6951,7 @@ function showPaidOutListPopup(){
     </div>
     <div>
       <label style="display:block;font-size:10px;font-weight:800;color:#475569;margin-bottom:6px;text-transform:uppercase;">BD Amount</label>
-      <input type="number" id="paidOutBdAmount" placeholder="টাকা" step="1" style="width:100%;height:40px;font-size:14px;font-weight:900;text-align:center;border:2px solid #E2E8F0;background:#F8FAFC;border-radius:12px;color:#16A34A;outline:none;font-family:inherit;">
+      <input type="text" id="paidOutBdAmount" placeholder="টাকা" inputmode="numeric" autocomplete="off" oninput="formatPaidOutBD(this)" style="width:100%;height:40px;font-size:14px;font-weight:900;text-align:center;border:2px solid #E2E8F0;background:#F8FAFC;border-radius:12px;color:#16A34A;outline:none;font-family:inherit;">
     </div>
   </div>
 
