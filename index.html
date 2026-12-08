@@ -2476,6 +2476,47 @@ font-weight:800;
     background:#3B82F6; color:#fff; border-color:#3B82F6;
     box-shadow:0 2px 6px rgba(59,130,246,.4);
 }
+
+/* ★ Agent Card — note + PIN inline ★ */
+.ag-note-row{
+  display:flex;
+  align-items:baseline;
+  gap:4px;
+  flex-wrap:nowrap;
+  min-width:0;
+  font-size:10px;
+  color:#6B7280;
+  font-weight:500;
+  line-height:1.2;
+}
+.ag-note-row .ag-note{
+  flex-shrink:1;
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  line-height:1.2;
+}
+.ag-pin{
+  font-size:10px;
+  font-weight:500;
+  color:#6B7280;
+  background:none;
+  border:none;
+  padding:0;
+  margin-left:0;
+  display:inline-block;
+  line-height:1.2;
+  letter-spacing:0;
+  white-space:nowrap;
+  flex-shrink:0;
+}
+.ag-pin:before{
+  content:" • Pin - ";
+  font-weight:500;
+  opacity:.85;
+  margin-right:0;
+}
 </style>
 </head>
 <body>
@@ -5174,10 +5215,23 @@ amtEl.className='ag-amt';
 const bd=getBDAmount(t);
 amtEl.textContent=(payment?'−':sale||cash?'+':'')+fmtIndian(bd)+' Tk';
 mid.appendChild(amtEl);
+// ★ note + PIN একই লাইনে
+const noteRow=document.createElement('div');
+noteRow.className='ag-note-row';
+
 const noteEl=document.createElement('span');
 noteEl.className='ag-note';
 noteEl.textContent=t.note||'';
-mid.appendChild(noteEl);
+noteRow.appendChild(noteEl);
+
+const pinVal=String(t.agentOption||'').trim();
+if(pinVal){
+  const pinEl=document.createElement('span');
+  pinEl.className='ag-pin';
+  pinEl.textContent=pinVal;
+  noteRow.appendChild(pinEl);
+}
+mid.appendChild(noteRow);
 card.appendChild(mid);
 const right=document.createElement('div');
 right.className='ag-right';
@@ -6778,15 +6832,20 @@ function openCashPopup(){
   let sajibPaidOutBD = 0;
   paidOutTxns.forEach(t => { sajibPaidOutBD += number(t.bdAmount); });
   
-  // Sajib-এর Sale BD
-  let sajibSaleBD = 0;
-  allTransactionsData.forEach(t => {
-    if(String(t.note || '').trim() === 'Paid Out') return;
-    if(String(t.agentName || '').trim() !== 'Sajib') return;
-    if(isDueTransaction(t) || isCashTransaction(t)){
-      sajibSaleBD += number(t.bdAmount);
+ // Sajib-এর Sale BD
+let sajibSaleBD = 0;
+let extra1208BD = 0;
+allTransactionsData.forEach(t => {
+  if(String(t.note || '').trim() === 'Paid Out') return;
+  if(String(t.agentName || '').trim() !== 'Sajib') return;
+  if(isDueTransaction(t) || isCashTransaction(t)){
+    sajibSaleBD += number(t.bdAmount);
+    // ★ PIN 1208 হলে প্রতি transaction-এ 5 TK extra
+    if(String(t.agentOption || '').trim() === '1208'){
+      extra1208BD += 5;
     }
-  });
+  }
+});
   
   // অন্য এজেন্টদের Payment BD (Sajib ছাড়া)
   let otherAgentPaymentBD = 0;
@@ -6799,7 +6858,7 @@ function openCashPopup(){
     }
   });
   
-  const sajibBudget = sajibPaidOutBD - sajibSaleBD - otherAgentPaymentBD;
+  const sajibBudget = sajibPaidOutBD - sajibSaleBD - extra1208BD - otherAgentPaymentBD;
   const budgetNegative = sajibBudget < 0;
   const budgetAbs = Math.abs(sajibBudget);
   const budgetSign = budgetNegative ? '−' : '';
@@ -6843,16 +6902,18 @@ function openCashPopup(){
           <span style="opacity:.85;">Sale (Sajib):</span>
           <span style="font-weight:900;">−${fmtIndian(sajibSaleBD)} TK</span>
         </div>
-        ${otherAgentPaymentBD > 0 ? `
-        <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; margin-bottom:4px;">
-          <span style="opacity:.85;">Payment (অন্য এজেন্ট):</span>
-          <span style="font-weight:900;">−${fmtIndian(otherAgentPaymentBD)} TK</span>
-        </div>
-        ` : ''}
-        <div style="border-top:1px dashed rgba(255,255,255,.3); padding-top:8px; display:flex; justify-content:space-between; align-items:center;">
-          <span style="font-size:11px; font-weight:900; opacity:.9;">অবশিষ্ট টাকা</span>
-          <span style="font-size:20px; font-weight:900; font-variant-numeric:tabular-nums;">${budgetSign}${fmtIndian(budgetAbs)} <span style="font-size:10px; opacity:.85; font-weight:800;">TK</span></span>
-        </div>
+        ${extra1208BD > 0 ? `
+<div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; margin-bottom:4px;">
+  <span style="opacity:.85;">Extra (PIN 1208):</span>
+  <span style="font-weight:900;">−${fmtIndian(extra1208BD)} TK</span>
+</div>
+` : ''}
+${otherAgentPaymentBD > 0 ? `
+<div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; margin-bottom:4px;">
+  <span style="opacity:.85;">Payment (অন্য এজেন্ট):</span>
+  <span style="font-weight:900;">−${fmtIndian(otherAgentPaymentBD)} TK</span>
+</div>
+` : ''}
       </div>
 
       <button onclick="showPaidOutListPopup()" style="width:100%; height:44px; border:1px solid #FDE68A; border-radius:12px; background:#FEF3C7; color:#92400E; font-size:13px; font-weight:900; cursor:pointer; font-family:inherit; margin-bottom:8px;">
