@@ -6832,13 +6832,17 @@ function openCashPopup(){
   let sajibPaidOutBD = 0;
   paidOutTxns.forEach(t => { sajibPaidOutBD += number(t.bdAmount); });
   
- // Sajib-এর Sale BD
+// Sajib-এর Sale BD
 let sajibSaleBD = 0;
 let extra1208BD = 0;
 allTransactionsData.forEach(t => {
   if(String(t.note || '').trim() === 'Paid Out') return;
   if(String(t.agentName || '').trim() !== 'Sajib') return;
   if(isDueTransaction(t) || isCashTransaction(t)){
+    // ★ Dollar Card হলে BD হিসাবে যোগ হবে না
+    const noteValue = String(t.note || '').trim();
+    if(noteValue === 'Dollar Card') return;
+
     sajibSaleBD += number(t.bdAmount);
     // ★ PIN 1208 হলে প্রতি transaction-এ 5 TK extra
     if(String(t.agentOption || '').trim() === '1208'){
