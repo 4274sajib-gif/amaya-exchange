@@ -2517,6 +2517,40 @@ font-weight:800;
   opacity:.85;
   margin-right:0;
 }
+
+/* =========================================================
+   ★ WALLET (ব্যাংক / বিকাশ / নগদ) POPUP ★
+========================================================= */
+.wl-ov{position:fixed;inset:0;background:rgba(15,23,42,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+display:none;padding:16px;overflow-y:auto;z-index:10000}
+.wl-ov.show{display:flex}
+.wl-box{background:#fff;border-radius:20px;padding:20px;width:100%;max-width:380px;margin:auto;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.wl-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-size:16px;font-weight:900;color:#0F172A}
+.wl-x{width:40px;height:40px;border:0;border-radius:10px;background:#F1F5F9;color:#475569;font-weight:900;padding:0}
+.wl-sum{display:flex;justify-content:space-between;align-items:baseline;border-radius:14px;padding:14px 16px;color:#fff;
+background:linear-gradient(135deg,#065F46,#047857);margin-bottom:12px;font-size:13px;font-weight:800}
+.wl-sum.neg{background:linear-gradient(135deg,#DC2626,#B91C1C)}
+.wl-sum b{font-size:23px;font-weight:900}
+.wl-row{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:11px;align-items:center;border:1px solid #E2E8F0;
+border-radius:14px;padding:12px;margin-bottom:8px}
+.wl-ic{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:900;color:#fff}
+.wl-name{font-size:13px;color:#526071;font-weight:700}
+.wl-amt{font-size:19px;font-weight:900;color:#172033}
+.wl-amt.neg{color:#DC2626}
+.wl-amt span{font-size:11px;font-weight:800;color:#667085}
+.wl-add{height:42px;padding:0 15px;border:0;border-radius:11px;background:#111827;color:#fff;font-size:13px;font-weight:900}
+.wl-form{grid-column:1/-1;border-top:1px dashed #cbd5e1;padding-top:12px;margin:0}
+.wl-form label{display:block;font-size:13px;font-weight:800;color:#475569;margin-bottom:6px}
+.wl-form input{height:48px;border:2px solid #E2E8F0;background:#F8FAFC;font-size:19px;font-weight:900;text-align:center;margin-bottom:8px}
+.wl-pv{font-size:13px;font-weight:700;color:#475569;line-height:1.7;min-height:44px}
+.wl-pv.err{color:#DC2626}
+.wl-btns{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin-top:8px}
+.wl-btns button{height:46px;border-radius:11px;font-size:14px;font-weight:800;background:#fff;border:1px solid #E2E8F0;color:#526071}
+.wl-btns .wl-ok{background:#15803D;color:#fff;border:0}
+.wl-btns .wl-ok:disabled{opacity:.45}
+.wl-info{background:#FEF3C7;border:1px solid #FDE68A;color:#92400E;border-radius:12px;padding:11px 12px;font-size:13px;font-weight:700;line-height:1.5;margin-bottom:12px}
+.wl-fix{display:block;width:100%;height:42px;border:1px solid #E2E8F0;border-radius:11px;background:#F8FAFC;color:#475569;font-size:13px;font-weight:800;margin-bottom:4px}
+.wl-close{width:100%;height:46px;border:0;border-radius:12px;background:#111827;color:#fff;font-size:14px;font-weight:900}
 </style>
 </head>
 <body>
@@ -2965,6 +2999,7 @@ const DB_NAME='AmayaExchangeDB',
 DB_VERSION=4,
 SYNC_INTERVAL=2500,
 $=id=>document.getElementById(id);
+/* ★ Note লিস্ট শুধু এখানেই। নতুন Note লাগলে এই লিস্টে যোগ করুন ★ */
 const DUE_NOTES=['Bkash','Nagad','Recharge','Dollar Card','Internet','Minutes','Electricity','Overdue Charge'];
 const PAYMENT_NOTES=['Bank','Cash'];
 const AGENT_OPTIONS={'harun':['7449','7448'],'sajib':['1208','Bank','PINless']};
@@ -2988,6 +3023,9 @@ pendingCustomerSelectRefresh=false,pendingCustomerPageRefresh=false,
 pendingAgentSelectRefresh=false,pendingAgentViewRefresh=false,
 pendingNotesRefresh=false,isSavingTransaction=false,
 savedAgentSelection='',savedAgentOptionSelection='',saveMsgTimeout=null;
+
+let walletData=null;
+let walletChecked=false;
 
 let selectMode=false;
 let selectedKeys=new Set();
@@ -3137,7 +3175,7 @@ async function clearUserCache(){
 await Promise.all([dbClear('customers'),dbClear('agents'),dbClear('transactions')]);
 const keys=['version','txVersion','customerVersion','agentVersion',
 'settingsVersion','lastTransactionRow','notesData',
-'dueData','totalDueKD','loggedUser'];
+'dueData','totalDueKD','loggedUser','walletData'];
 await Promise.all(keys.map(k=>db.transaction('meta','readwrite').objectStore('meta').delete(k)))
 }
 async function saveLocalState(){
@@ -3146,7 +3184,8 @@ saveMeta('version',dataVersion),saveMeta('txVersion',txVersion),
 saveMeta('customerVersion',customerVersion),saveMeta('agentVersion',agentVersion),
 saveMeta('settingsVersion',settingsVersion),saveMeta('lastTransactionRow',lastTransactionRow),
 saveMeta('loggedUser',currentUser?.username||''),saveMeta('notesData',notesData),
-saveMeta('dueData',dueData),saveMeta('totalDueKD',totalDueKD)
+saveMeta('dueData',dueData),saveMeta('totalDueKD',totalDueKD),
+saveMeta('walletData',walletData)
 ])
 }
 async function loadLocalState(){
@@ -3166,11 +3205,9 @@ customerVersion=await getMeta('customerVersion','');
 agentVersion=await getMeta('agentVersion','');
 settingsVersion=await getMeta('settingsVersion','');
 lastTransactionRow=Number(await getMeta('lastTransactionRow',0))||0;
-notesData = {
-dueNotes: DUE_NOTES,
-paymentNotes: PAYMENT_NOTES
-};
+notesData={dueNotes:DUE_NOTES,paymentNotes:PAYMENT_NOTES};
 notesLoaded = true;
+walletData=await getMeta('walletData',null);
 const savedDue=await getMeta('dueData',null);
 if(savedDue&&typeof savedDue==='object'){
 dueData={totalDueKD:number(savedDue.totalDueKD||0),
@@ -3441,6 +3478,7 @@ if(getRole()==='agent'&&$('agentView').value){agentChanged()}
 if(activePanel==='panelProfit'){
 renderProfitPage();
 }
+refreshWalletPopup();
 setTimeout(adjustListHeights,50)
 }
 
@@ -5593,6 +5631,7 @@ selectedKeys.clear();
 hideSelectPopup();
 dataLoaded=false;
 customerData=[];agentData=[];allTransactionsData=[];
+walletData=null;walletChecked=false;closeWalletPopup();
 dueData={totalDueKD:0,customers:[]};totalDueKD=0;
 notesData={dueNotes:DUE_NOTES,paymentNotes:PAYMENT_NOTES};notesLoaded=true;
 dataVersion=txVersion=customerVersion=agentVersion=settingsVersion='';
@@ -5816,10 +5855,7 @@ agentData=serverAgents;
 allTransactionsData=mergedTransactions;
 sortCustomersAZ(customerData);
 sortTransactionsNewestFirst(allTransactionsData);
-notesData={
-dueNotes:Array.isArray(data.dueNotes)&&data.dueNotes.length?data.dueNotes:DUE_NOTES,
-paymentNotes:Array.isArray(data.paymentNotes)&&data.paymentNotes.length?data.paymentNotes:PAYMENT_NOTES
-};
+notesData={dueNotes:DUE_NOTES,paymentNotes:PAYMENT_NOTES};
 notesLoaded=true;
 dataVersion=data.version||'';
 txVersion=data.txVersion||'';
@@ -5827,6 +5863,7 @@ customerVersion=data.customerVersion||'';
 agentVersion=data.agentVersion||'';
 settingsVersion=data.settingsVersion||'';
 lastTransactionRow=Number(data.lastTransactionRow||0)||0;
+walletData=data.wallets||null;
 applyDueData(data);
 if(data.totalDueKD!==undefined)totalDueKD=number(data.totalDueKD);
 await saveCustomersLocal(customerData);
@@ -5943,7 +5980,9 @@ syncRunning=true;
 try{
 await openDB();
 await syncPendingTransactions();
-if(force||!dataVersion){
+await flushWalletQueue();
+if(force||!dataVersion||(!walletData&&!walletChecked)){
+walletChecked=true;
 const result=await initialBootstrap();
 if(getRole()==='agent'&&$('agentView').value)agentChanged();
 return result
@@ -6828,41 +6867,13 @@ function openCashPopup(){
   
   const paidOutTxns = allTransactionsData.filter(t => String(t.note).trim() === 'Paid Out');
   
-  // Sajib-এর Paid Out BD
-  let sajibPaidOutBD = 0;
-  paidOutTxns.forEach(t => { sajibPaidOutBD += number(t.bdAmount); });
-  
-// Sajib-এর Sale BD
-let sajibSaleBD = 0;
-let extra1208BD = 0;
-allTransactionsData.forEach(t => {
-  if(String(t.note || '').trim() === 'Paid Out') return;
-  if(String(t.agentName || '').trim() !== 'Sajib') return;
-  if(isDueTransaction(t) || isCashTransaction(t)){
-    // ★ Dollar Card হলে BD হিসাবে যোগ হবে না
-    const noteValue = String(t.note || '').trim();
-    if(noteValue === 'Dollar Card') return;
-
-    sajibSaleBD += number(t.bdAmount);
-    // ★ PIN 1208 হলে প্রতি transaction-এ 5 TK extra
-    if(String(t.agentOption || '').trim() === '1208'){
-      extra1208BD += 5;
-    }
-  }
-});
-  
-  // অন্য এজেন্টদের Payment BD (Sajib ছাড়া)
-  let otherAgentPaymentBD = 0;
-  allTransactionsData.forEach(t => {
-    if(String(t.note || '').trim() === 'Paid Out') return;
-    const agentName = String(t.agentName || '').trim();
-    if(!agentName || agentName === 'Sajib') return;
-    if(isPaymentTransaction(t)){
-      otherAgentPaymentBD += number(t.bdAmount);
-    }
-  });
-  
-  const sajibBudget = sajibPaidOutBD - sajibSaleBD - extra1208BD - otherAgentPaymentBD;
+  // ★ হিসাব এক জায়গায়: calculateBudget()
+  const budget = calculateBudget();
+  const sajibPaidOutBD = budget.paidOut;
+  const sajibSaleBD = budget.sale;
+  const extra1208BD = budget.extra;
+  const otherAgentPaymentBD = budget.otherPayment;
+    const sajibBudget = budget.total;
   const budgetNegative = sajibBudget < 0;
   const budgetAbs = Math.abs(sajibBudget);
   const budgetSign = budgetNegative ? '−' : '';
@@ -6889,9 +6900,10 @@ allTransactionsData.forEach(t => {
           <div style="font-size:22px; font-weight:900; color:#fff; line-height:1; white-space:nowrap; font-variant-numeric:tabular-nums;">${(c<0?'−':'')}${Math.abs(c).toFixed(3)} <span style="font-size:11px; opacity:.85; font-weight:800; margin-left:2px;">KD</span></div>
         </div>
         <!-- BD বাজেট কার্ড — মাইনাস হলে লাল -->
-        <div style="background:linear-gradient(135deg,${budgetNegative?'#DC2626,#B91C1C':'#065F46,#047857'}); border-radius:16px; padding:18px 12px; text-align:center; box-shadow:0 4px 14px ${budgetNegative?'rgba(220,38,38,.35)':'rgba(4,120,87,.25)'};">
+        <div role="button" onclick="openWalletPopup()" style="cursor:pointer; background:linear-gradient(135deg,${budgetNegative?'#DC2626,#B91C1C':'#065F46,#047857'}); border-radius:16px; padding:18px 12px; text-align:center; box-shadow:0 4px 14px ${budgetNegative?'rgba(220,38,38,.35)':'rgba(4,120,87,.25)'};">
           <div style="font-size:9.5px; color:${budgetNegative?'#FECACA':'#A7F3D0'}; font-weight:900; letter-spacing:.8px; margin-bottom:8px; text-transform:uppercase;">অবশিষ্ট টাকা</div>
           <div style="font-size:22px; font-weight:900; color:#fff; line-height:1; white-space:nowrap; font-variant-numeric:tabular-nums;">${budgetSign}${fmtIndian(budgetAbs)} <span style="font-size:11px; opacity:.85; font-weight:800; margin-left:2px;">TK</span></div>
+          <div style="font-size:11.5px; font-weight:800; color:#fff; background:rgba(255,255,255,.2); border-radius:8px; padding:5px; margin-top:9px;">কোথায় কত ›</div>
         </div>
       </div>
 
@@ -6992,7 +7004,256 @@ function showPaidOutListPopup(){
   });
   document.body.appendChild(popup);
 }
+
+/* =========================================================
+   ★ SAJIB বাজেট + WALLET (ব্যাংক / বিকাশ / নগদ) ★
+   - Paid Out → ব্যাংকে যোগ, অন্য এজেন্টের Payment → ব্যাংক থেকে কমে
+   - Sajib-এর বিক্রয়: Bkash → বিকাশ, Nagad → নগদ, বাকি সব Note → ব্যাংক (PIN 1208 হলে আরও ৫ TK)
+   - এড করা টাকা Wallet শিটের একটা ঘরেই যোগ হয়, Transactions-এ কোনো লাইন বসে না
+   - ব্যাংক + বিকাশ + নগদ = সবসময় "অবশিষ্ট টাকা"
+========================================================= */
+const WALLET_NOTE='Wallet Transfer'; /* আগের ভার্সনের লাইন, হিসাবে ধরা হয় না */
+const WALLET_QUEUE_KEY='amaya_wallet_queue';
+/* Recharge, Internet, Minutes, Electricity ইত্যাদির টাকা কোথা থেকে কমবে: 'bkash' / 'nagad' / 'bank'
+   (এটা বদলালে একবার "আসল ব্যালেন্সের সাথে মিলান" দিতে হবে) */
+const WALLET_OTHER_NOTES='bank';
+const WALLETS={
+bank:{name:'ব্যাংক',to:'ব্যাংকে',icon:'🏦',color:'#1E3A5F',code:'Bank'},
+bkash:{name:'বিকাশ',to:'বিকাশে',icon:'ব',color:'#D6246E',code:'Bkash'},
+nagad:{name:'নগদ',to:'নগদে',icon:'ন',color:'#C2410C',code:'Nagad'}
+};
+let walletForm='';
+let walletSaving=false;
+let walletFlushing=false;
+
+function walletForNote(note){
+const n=String(note||'').trim().toLowerCase();
+return n==='bkash'?'bkash':n==='nagad'?'nagad':WALLET_OTHER_NOTES
+}
+
+/* যে এডগুলো এখনো সার্ভারে পৌঁছায়নি */
+function getWalletQueue(){
+try{const q=JSON.parse(localStorage.getItem(WALLET_QUEUE_KEY)||'[]');return Array.isArray(q)?q:[]}
+catch(e){return[]}
+}
+function setWalletQueue(q){localStorage.setItem(WALLET_QUEUE_KEY,JSON.stringify(q))}
+
+function calculateBudget(){
+const r={paidOut:0,sale:0,extra:0,otherPayment:0,total:0,bank:0,bkash:0,nagad:0,
+sales:{bank:0,bkash:0,nagad:0},waiting:{},ready:!!walletData?.ready};
+allTransactionsData.forEach(t=>{
+const note=String(t.note||'').trim();
+const bd=number(t.bdAmount);
+if(note===WALLET_NOTE)return;
+if(note==='Paid Out'){r.paidOut+=bd;return}
+const agent=String(t.agentName||'').trim();
+if(agent==='Sajib'){
+if(!isDueTransaction(t)&&!isCashTransaction(t))return;
+if(note==='Dollar Card')return; /* Dollar Card বাজেটে ধরা হয় না */
+const extra=String(t.agentOption||'').trim()==='1208'?5:0;
+r.sale+=bd;r.extra+=extra;r.sales[walletForNote(note)]+=bd+extra
+}else if(agent&&isPaymentTransaction(t))r.otherPayment+=bd
+});
+r.total=r.paidOut-r.sale-r.extra-r.otherPayment;
+if(r.ready){
+const queue=getWalletQueue();
+['bkash','nagad'].forEach(k=>{
+const w=walletData[WALLETS[k].code];
+let added=number(w.amount);
+queue.forEach(op=>{
+if(op.wallet!==WALLETS[k].code||w.refs.includes(op.opId))return;
+added+=number(op.amount);r.waiting[k]=true
+});
+r[k]=added-(r.sales[k]-number(w.base))
+})
+}
+r.bank=r.total-r.bkash-r.nagad;
+return r
+}
+
+function fmtWallet(v){return(v<0?'−':'')+fmtIndian(Math.abs(v))}
+function walletInputValue(id){
+const raw=String($(id)?.value||'').replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/\D/g,'');
+return raw===''?null:Number(raw)
+}
+function formatWalletInput(input){
+const v=walletInputValue(input.id);
+input.value=v===null?'':v.toLocaleString('en-IN');
+updateWalletPreview()
+}
+
+function openWalletPopup(){
+walletForm='';
+renderWalletPopup();
+$('walletOverlay').classList.add('show');
+if(!walletData&&navigator.onLine)initialBootstrap().then(renderWalletPopup)
+}
+function closeWalletPopup(){
+walletForm='';
+$('walletOverlay').classList.remove('show')
+}
+/* sync-এর পরে খোলা popup আপডেট, তবে ফর্ম পূরণের সময় হাত দেয় না */
+function refreshWalletPopup(){
+if($('walletOverlay')?.classList.contains('show')&&!walletForm)renderWalletPopup()
+}
+function setWalletForm(form){
+walletForm=form;
+renderWalletPopup();
+const input=$('walletAmount')||$('walletSetBkash');
+if(input)input.focus()
+}
+
+function renderWalletPopup(){
+const body=$('walletBody');
+if(!body)return;
+const b=calculateBudget();
+const admin=getRole()==='admin';
+const ready=b.ready;
+if(!ready&&admin)walletForm='set';
+let h='<div class="wl-sum'+(b.total<0?' neg':'')+'"><span>মোট অবশিষ্ট</span><span><b>'+fmtWallet(b.total)+'</b> TK</span></div>';
+
+if(!walletData){
+body.innerHTML=h+'<div class="wl-info">'+(bootstrapPromise?'লোড হচ্ছে...':'সার্ভার থেকে ব্যালেন্স আসেনি। নেট আছে কিনা দেখুন। নেট থাকলে Apps Script-এ নতুন Code.gs deploy করা হয়নি।')+'</div>';
+return
+}
+if(!ready&&!admin){
+body.innerHTML=h+'<div class="wl-info">বিকাশ আর নগদের শুরুর ব্যালেন্স এখনো বসানো হয়নি।</div>';
+return
+}
+if(walletForm==='set'){
+h+='<div class="wl-info">'+(ready?'বিকাশ আর নগদ অ্যাপে এখন আসলে যত টাকা আছে লিখুন। হিসাব সেই অনুযায়ী মিলে যাবে।':'প্রথমবার: বিকাশ আর নগদ অ্যাপে এখন আসলে যত টাকা আছে লিখুন। বাকিটা ব্যাংকে ধরা হবে।')+'</div>'+
+'<form class="wl-form" style="border:0;padding:0;margin-bottom:12px" onsubmit="event.preventDefault();saveWalletBalances()">'+
+'<label for="walletSetBkash">বিকাশে এখন আছে</label><input id="walletSetBkash" type="text" inputmode="numeric" autocomplete="off" placeholder="টাকা" oninput="formatWalletInput(this)">'+
+'<label for="walletSetNagad">নগদে এখন আছে</label><input id="walletSetNagad" type="text" inputmode="numeric" autocomplete="off" placeholder="টাকা" oninput="formatWalletInput(this)">'+
+'<div class="wl-pv" id="walletPreview"></div>'+
+'<div class="wl-btns"><button type="button" onclick="'+(ready?"setWalletForm('')":'closeWalletPopup()')+'">বাতিল</button><button type="submit" class="wl-ok" id="walletOk" disabled>সেভ করুন</button></div></form>';
+body.innerHTML=h;
+updateWalletPreview();
+return
+}
+
+Object.keys(WALLETS).forEach(k=>{
+const w=WALLETS[k];
+h+='<div class="wl-row"><span class="wl-ic" style="background:'+w.color+'">'+w.icon+'</span>'+
+'<div><div class="wl-name">'+w.name+(b.waiting[k]?' ⏳':'')+'</div><div class="wl-amt'+(b[k]<0?' neg':'')+'" data-wallet="'+k+'">'+fmtWallet(b[k])+' <span>TK</span></div></div>'+
+(k!=='bank'&&admin?'<button type="button" class="wl-add" onclick="setWalletForm(\''+(walletForm===k?'':k)+'\')">+ এড</button>':'<span></span>');
+if(walletForm===k){
+h+='<form class="wl-form" onsubmit="event.preventDefault();saveWalletTransfer()">'+
+'<label for="walletAmount">ব্যাংক থেকে '+w.to+' কত টাকা যাবে?</label>'+
+'<input id="walletAmount" type="text" inputmode="numeric" autocomplete="off" placeholder="টাকা" oninput="formatWalletInput(this)">'+
+'<div class="wl-pv" id="walletPreview"></div>'+
+'<div class="wl-btns"><button type="button" onclick="setWalletForm(\'\')">বাতিল</button><button type="submit" class="wl-ok" id="walletOk" disabled>'+w.to+' এড করুন</button></div></form>'
+}
+h+='</div>'
+});
+if(admin)h+='<button type="button" class="wl-fix" onclick="setWalletForm(\'set\')">⚖️ আসল ব্যালেন্সের সাথে মিলান</button>';
+
+body.innerHTML=h;
+updateWalletPreview()
+}
+
+function updateWalletPreview(){
+const pv=$('walletPreview'),ok=$('walletOk');
+if(!pv||!ok)return;
+const b=calculateBudget();
+pv.className='wl-pv';
+if(walletForm==='set'){
+const bk=walletInputValue('walletSetBkash'),ng=walletInputValue('walletSetNagad');
+ok.disabled=bk===null||ng===null||walletSaving;
+if(bk===null||ng===null){pv.textContent='দুইটা ঘরই পূরণ করুন, টাকা না থাকলে 0 লিখুন।';return}
+const bank=b.total-bk-ng;
+pv.classList.toggle('err',bank<0);
+pv.textContent='ব্যাংকে থাকবে: '+fmtWallet(bank)+' TK'+(bank<0?' (মাইনাস। Paid Out বাকি আছে কিনা দেখুন)':'');
+return
+}
+const w=WALLETS[walletForm],a=walletInputValue('walletAmount')||0;
+const over=a>b.bank;
+ok.disabled=!a||over||walletSaving;
+if(a&&over){
+pv.classList.add('err');
+pv.textContent='ব্যাংকে এত টাকা নেই। আছে '+fmtWallet(b.bank)+' TK।'
+}else if(a){
+pv.innerHTML='ব্যাংক: '+fmtWallet(b.bank)+' → <b>'+fmtWallet(b.bank-a)+'</b><br>'+w.name+': '+fmtWallet(b[walletForm])+' → <b>'+fmtWallet(b[walletForm]+a)+'</b>'
+}else pv.textContent='ব্যাংকে আছে '+fmtWallet(b.bank)+' TK'
+}
+
+async function setWalletData(data){
+walletData=data;
+try{await saveMeta('walletData',data)}catch(e){console.warn('Wallet cache:',e)}
+}
+
+/* এড: আগে ফোনে রাখা হয়, তারপর সার্ভারে। একই opId দুইবার গেলেও একবারই যোগ হয় */
+function saveWalletTransfer(){
+const to=walletForm,a=walletInputValue('walletAmount')||0;
+if(!WALLETS[to]||a<=0||a>calculateBudget().bank)return;
+if(getRole()!=='admin'){showToast('⚠️ শুধু admin এড করতে পারবে');return}
+try{
+setWalletQueue([...getWalletQueue(),{opId:createTransactionId(),wallet:WALLETS[to].code,amount:a,username:currentUser?.username||''}])
+}catch(e){showToast('⚠️ সেভ হয়নি: '+(e.message||e));return}
+walletForm='';
+renderWalletPopup();
+showToast('✓ '+WALLETS[to].to+' '+fmtIndian(a)+' TK এড হয়েছে');
+return flushWalletQueue()
+}
+async function flushWalletQueue(){
+if(walletFlushing||!navigator.onLine||!currentUser)return;
+walletFlushing=true;
+try{
+let op;
+while((op=getWalletQueue()[0])){
+const r=await postAPI({action:'updateWallet',mode:'add',...op});
+if(r&&r.success)await setWalletData(r.data.wallets);
+else if(r&&r.rejected)showToast('⚠️ এড হয়নি: '+(r.error||''));
+else break; /* নিশ্চিত না, পরে একই opId দিয়ে আবার চেষ্টা হবে */
+setWalletQueue(getWalletQueue().filter(x=>x.opId!==op.opId));
+refreshWalletPopup()
+}
+}catch(e){console.warn('Wallet sync failed:',e)}
+finally{walletFlushing=false}
+}
+
+/* আসল ব্যালেন্স বসানো: আগে সব ডেটা টাটকা করে নেয়, তারপর সেভ */
+async function saveWalletBalances(){
+const bk=walletInputValue('walletSetBkash'),ng=walletInputValue('walletSetNagad');
+if(bk===null||ng===null||walletSaving)return;
+walletSaving=true;
+const ok=$('walletOk');
+if(ok){ok.disabled=true;ok.textContent='সেভ হচ্ছে...'}
+let error='ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন',done=false;
+try{
+for(let i=0;i<3&&!done;i++){
+await syncPendingTransactions();
+await flushWalletQueue();
+if(!(await initialBootstrap()))break;
+if(getWalletQueue().length||allTransactionsData.some(t=>t.pending)){await sleep(800);continue}
+const s=calculateBudget().sales;
+const r=await postAPI({action:'updateWallet',mode:'set',opId:createTransactionId(),username:currentUser?.username||'',
+version:dataVersion,balances:{Bkash:bk,Nagad:ng},sales:{Bkash:s.bkash,Nagad:s.nagad}});
+if(r&&r.success){await setWalletData(r.data.wallets);done=true}
+else{error=r?.error||error;if(!r?.stale)break}
+}
+}catch(e){console.error('Wallet set error:',e)}
+walletSaving=false;
+if(done){
+walletForm='';
+renderWalletPopup();
+showToast('✓ ব্যালেন্স সেভ হয়েছে')
+}else{
+if($('walletOk'))$('walletOk').textContent='সেভ করুন';
+updateWalletPreview();
+showToast('⚠️ '+error)
+}
+}
 </script>
+
+<!-- ★ Wallet Popup (ব্যাংক / বিকাশ / নগদ) ★ -->
+<div class="wl-ov" id="walletOverlay" onclick="if(event.target===this)closeWalletPopup()">
+<div class="wl-box" role="dialog" aria-modal="true" aria-label="বাজেট কোথায় কত আছে">
+<div class="wl-top"><span>বাজেট কোথায় কত আছে</span><button type="button" class="wl-x" onclick="closeWalletPopup()" aria-label="বন্ধ করুন">✕</button></div>
+<div id="walletBody"></div>
+<button type="button" class="wl-close" onclick="closeWalletPopup()">✓ বন্ধ করুন</button>
+</div>
+</div>
 
 <!-- ★ Paid Out Popup ★ -->
 <div class="popup-backdrop" id="paidOutBackdrop" onclick="closePaidOutPopup()" style="position:fixed; inset:0; background:rgba(15,23,42,.6); backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); opacity:0; visibility:hidden; transition:all .25s ease; z-index:9998;"></div>
