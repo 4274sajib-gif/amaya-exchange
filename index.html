@@ -2545,7 +2545,7 @@ border-radius:14px;padding:12px;margin-bottom:8px}
 .wl-btns .wl-ok{background:#15803D;color:#fff;border:0}
 .wl-btns .wl-ok:disabled{opacity:.45}
 .wl-info{background:#FEF3C7;border:1px solid #FDE68A;color:#92400E;border-radius:12px;padding:11px 12px;font-size:13px;font-weight:700;line-height:1.5;margin-bottom:12px}
-.wl-fix{display:block;width:100%;height:42px;border:1px solid #E2E8F0;border-radius:11px;background:#F8FAFC;color:#475569;font-size:13px;font-weight:800;margin-bottom:4px}
+.wl-fix{display:block;margin:2px auto 8px;min-height:40px;padding:0 12px;border:0;background:none;color:#667085;font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .wl-close{width:100%;height:46px;border:0;border-radius:12px;background:#111827;color:#fff;font-size:14px;font-weight:900}
 
 /* =========================================================
@@ -2564,6 +2564,9 @@ transform:translateY(100%);transition:transform .3s cubic-bezier(.32,.72,0,1)}
 .bs-ov.show .bs-box{transform:none}
 .bs-grab{height:26px;display:flex;align-items:center;justify-content:center;touch-action:none;flex-shrink:0}
 .bs-grab:before{content:"";width:42px;height:5px;border-radius:3px;background:#cbd5e1}
+/* Paid Out লিস্ট: KD লাল, TK সবুজ (Paid Out ফর্মের মতোই) */
+.po-kd{color:#DC2626}
+.po-tk{color:#15803D}
 /* কাস্টমার ডিটেইলস popup-ও নিচ থেকে */
 .cd-overlay{align-items:flex-end;padding:0;overflow:hidden}
 .cd-popup{max-width:520px;max-height:92%;border-radius:22px 22px 0 0;transform:translateY(100%);
@@ -6967,8 +6970,8 @@ function showPaidOutListPopup(){
       const d = String(t.date || '').trim();
       const desc = String(t.description || '').trim() || 'Admin Paid Out';
       const amountParts = [];
-      if(kd > 0) amountParts.push(kd.toFixed(3) + ' KD');
-      if(bd > 0) amountParts.push(fmtIndian(bd) + ' TK');
+      if(kd > 0) amountParts.push('<span class="po-kd">' + kd.toFixed(3) + ' KD</span>');
+      if(bd > 0) amountParts.push('<span class="po-tk">' + fmtIndian(bd) + ' TK</span>');
       return `
         <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 14px; background:#FEF3C7; border:1px solid #FDE68A; border-radius:10px; margin-bottom:8px;">
           <div style="min-width:0;">
@@ -6992,8 +6995,8 @@ function showPaidOutListPopup(){
       <div>${listHTML}</div>
       <div style="margin-top:14px; padding-top:12px; border-top:1px dashed #E2E8F0; text-align:center;">
         <div style="font-size:10px; color:#64748B; font-weight:700; margin-bottom:2px;">মোট Paid Out</div>
-        ${totalPaidOutKD > 0 ? `<div style="font-size:16px; font-weight:900; color:#DC2626;">${totalPaidOutKD.toFixed(3)} KD</div>` : ''}
-        ${totalPaidOutBD > 0 ? `<div style="font-size:16px; font-weight:900; color:#DC2626; margin-top:2px;">${fmtIndian(totalPaidOutBD)} TK</div>` : ''}
+        ${totalPaidOutKD > 0 ? `<div class="po-kd" style="font-size:16px; font-weight:900;">${totalPaidOutKD.toFixed(3)} KD</div>` : ''}
+        ${totalPaidOutBD > 0 ? `<div class="po-tk" style="font-size:16px; font-weight:900; margin-top:2px;">${fmtIndian(totalPaidOutBD)} TK</div>` : ''}
       </div>
   `, true);
 }
@@ -7147,7 +7150,7 @@ h+='<form class="wl-form" onsubmit="event.preventDefault();saveWalletTransfer()"
 }
 h+='</div>'
 });
-if(admin)h+='<button type="button" class="wl-fix" onclick="setWalletForm(\'set\')">⚖️ আসল ব্যালেন্সের সাথে মিলান</button>';
+if(admin)h+='<button type="button" class="wl-fix" onclick="setWalletForm(\'set\')">ব্যালেন্স মিলছে না? ঠিক করুন</button>';
 
 body.innerHTML=h;
 updateWalletPreview();
@@ -7329,21 +7332,31 @@ const BACK_LAYERS=[
 [()=>agentSelectMode,()=>toggleAgentSelectMode()]
 ];
 let backDepth=0;
+let backWait=null; /* নিজে থেকে পেছানো শেষ হওয়ার অপেক্ষা */
 const openBackLayers=()=>BACK_LAYERS.filter(l=>l[0]()).length;
 
 /* যতগুলো popup খোলা, history-তে ঠিক ততগুলো ধাপ রাখে */
 function syncBackLayers(){
+if(backWait)return;
 const open=openBackLayers();
 if(open>backDepth){
 while(backDepth<open)history.pushState({amayaLayer:++backDepth},'')
 }else if(open<backDepth){
 const steps=backDepth-open;
 backDepth=open;
+backWait=setTimeout(()=>{backWait=null;syncBackLayers()},600);
 history.go(-steps)
 }
 }
 window.addEventListener('popstate',e=>{
 backDepth=Number(e.state?.amayaLayer)||0;
+if(backWait){
+/* popup আগেই বন্ধ হয়েছে, শুধু ধাপ কমেছে */
+clearTimeout(backWait);
+backWait=null;
+syncBackLayers();
+return
+}
 for(let i=0;i<BACK_LAYERS.length&&openBackLayers()>backDepth;i++){
 BACK_LAYERS.find(l=>l[0]())[1]()
 }
