@@ -2586,13 +2586,20 @@ transition:opacity .16s ease,transform .16s ease,visibility .16s ease}
 .mt-split{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
 .mt-split div{background:#F1F5F9;border-radius:11px;padding:8px 10px;font-size:12px;font-weight:700;color:#526071}
 .mt-split b{display:block;font-size:15px;font-weight:900;color:#172033;white-space:nowrap}
-.mt-row{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:7px 2px;border:0;border-bottom:1px solid #EEF2F6;background:none;text-align:left;color:#172033}
+.mt-row{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:7px 10px;border:0;border-bottom:1px solid #EEF2F6;background:none;text-align:left;color:#172033}
 .mt-row .ck{width:22px;height:22px;border:2px solid #CBD5E1;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:#fff;flex-shrink:0}
 .mt-row.on .ck{background:#111827;border-color:#111827}
 .mt-row .nm{flex:1;min-width:0;font-size:13.5px;font-weight:800}
 .mt-row .nm small{display:block;font-size:11.5px;font-weight:600;color:#667085;line-height:1.4}
 .mt-row b{font-size:14.5px;font-weight:900;white-space:nowrap;color:#15803D}
 .mt-row b.minus{color:#DC2626}
+/* প্রফিট: অন্য লাইনের সাথে একই মাপে, শুধু পেছনে হালকা রঙ */
+.mt-row.pf{border-bottom-color:transparent;border-radius:11px;background:#FFFBEB}
+.mt-row.pf.on{background:#FEF3C7}
+.mt-row.pf .nm{color:#92400E}
+.mt-row.pf .nm small{color:#A16207}
+.mt-row.pf .ck{border-color:#E0A93B;background:#fff}
+.mt-row.pf.on .ck{background:#D97706;border-color:#D97706}
 .mt-row:not(.on) b{color:#94A3B8;text-decoration:line-through}
 /* Paid Out লিস্ট: KD লাল, TK সবুজ (Paid Out ফর্মের মতোই) */
 .po-kd{color:#DC2626}
@@ -7242,7 +7249,7 @@ if(!e.target.closest?.('#balanceMini'))closeBalanceMini()
    ★ আমার মোট টাকা — লোকাল ক্যালকুলেটর ★
    (সর্বমোট বাকি + হাতে ক্যাশ) × 400 + ব্যাংক + বিকাশ + নগদ − এজেন্ট পাবে
    যে লাইনের টিক তুলে দেওয়া হয় সেটা হিসাবে ধরা হয় না
-   প্রফিট শুধু চলতি মাসের; বাকি সব লাইন এই মুহূর্তের ব্যালেন্স। টিক দিলে মোট থেকে বাদ যায় (শুরুতে টিক থাকে না)
+   প্রফিট শুধু চলতি মাসের; বাকি সব লাইন এই মুহূর্তের ব্যালেন্স। টিক দিলে মোট থেকে বাদ যায় (প্রতিবার খুললে টিক দেওয়া থাকে)
 ========================================================= */
 const MONEY_CALC_KEY='amaya_money_calc';
 function getMoneyChoices(){
@@ -7275,14 +7282,14 @@ const kdRow=(id,name,kd)=>({id,name,sub:(kd<0?'−':'')+fmtKD(Math.abs(kd))+' KD
 const rows=[kdRow('due','সর্বমোট বাকি',number(totalDueKD)),kdRow('cash','হাতে ক্যাশ',cash)];
 if(b.ready)['bkash','nagad','bank'].forEach(k=>rows.push({id:k,name:WALLETS[k].name,sub:'',value:b[k]}));
 else rows.push({id:'budget',name:'অবশিষ্ট টাকা',sub:'বিকাশ + নগদ + ব্যাংক',value:b.total});
-agentData.filter(isActiveAgent).forEach(a=>{
-/* Sajib-এর বিক্রয় calculateBudget()-এ আগেই কাটা, তাই শুরুতে টিক থাকে না */
-const own=String(a.agentName||'').trim()==='Sajib';
-rows.push({id:'agent:'+a.agentId,name:a.agentName+' পাবে',sub:own?'বিকাশ/নগদ/ব্যাংক থেকে আগেই কাটা হয়েছে':'এজেন্টের বর্তমান বাকি',value:-agentBalance(a),off:own})
+/* Sajib বাদে সব active এজেন্ট; নতুন এজেন্ট যোগ হলে নিজে থেকেই আসে।
+Sajib-এর বিক্রয় calculateBudget()-এ আগেই বিকাশ/নগদ/ব্যাংক থেকে কাটা হয় */
+agentData.filter(a=>isActiveAgent(a)&&String(a.agentName||'').trim()!=='Sajib').forEach(a=>{
+rows.push({id:'agent:'+a.agentId,name:a.agentName+' পাবে',sub:'এজেন্টের বর্তমান বাকি',value:-agentBalance(a)})
 });
 const profit=currentMonthProfit();
-rows.push({id:'profit_tab',name:'প্রফিট বাদ',sub:profit.label,value:-profit.value,off:true});
-rows.forEach(r=>{r.on=choice[r.id]===undefined?!r.off:!!choice[r.id]});
+rows.push({id:'profit_tab',name:'প্রফিট',sub:profit.label,value:-profit.value});
+rows.forEach(r=>{r.on=choice[r.id]===undefined||!!choice[r.id]});
 const total=rows.reduce((s,r)=>s+(r.on?r.value:0),0);
 const due=rows[0].on?rows[0].value:0;
 /* প্রফিট আলাদা টাকা না, তাই "আমার কাছে" ঘরে ধরা হয় না */
@@ -7290,6 +7297,7 @@ const extra=rows[rows.length-1];
 return{rows,total,due,rest:total-due-(extra.on?extra.value:0)}
 }
 function openMoneyCalc(){
+saveMoneyChoice('profit_tab',true); /* প্রতিবার খুললে প্রফিট বাদ-এ টিক থাকে */
 openSheet('moneySheet','closeMoneyCalc','<div id="moneyBody"></div>',true);
 renderMoneyCalc()
 }
@@ -7308,9 +7316,9 @@ function renderMoneyCalc(){
 const body=$('moneyBody');
 if(!body)return;
 const m=calculateMyMoney();
-body.innerHTML='<div class="mt-res'+(m.total<0?' neg':'')+'"><small>সব মিলিয়ে আমার আছে</small><b>'+fmtWallet(m.total)+' TK</b><small>'+(m.total<0?'−':'')+fmtKD(Math.abs(m.total)/PROFIT_RATE_PER_KD)+' KD-এর সমান</small></div>'+
+body.innerHTML='<div class="mt-res'+(m.total<0?' neg':'')+'"><small>'+(m.rows[m.rows.length-1].on?'প্রফিট বাদ দিয়ে আমার আছে':'প্রফিটসহ আমার আছে')+'</small><b>'+fmtWallet(m.total)+' TK</b><small>'+(m.total<0?'−':'')+fmtKD(Math.abs(m.total)/PROFIT_RATE_PER_KD)+' KD-এর সমান</small></div>'+
 '<div class="mt-split"><div>কাস্টমারের কাছে বাকিতে<b>'+fmtWallet(m.due)+' TK</b></div><div>বাকি ছাড়া আমার কাছে<b>'+fmtWallet(m.rest)+' TK</b></div></div>'+
-m.rows.map(r=>'<button type="button" class="mt-row'+(r.on?' on':'')+'" data-money="'+escapeHTML(r.id)+'" aria-pressed="'+r.on+'"><span class="ck">✓</span><span class="nm">'+escapeHTML(r.name)+(r.sub?'<small>'+escapeHTML(r.sub)+'</small>':'')+'</span><b class="'+(r.value<0?'minus':'')+'">'+(r.value<0?'−':'+')+fmtIndian(Math.abs(r.value))+'</b></button>').join('')+
+m.rows.map(r=>'<button type="button" class="mt-row'+(r.on?' on':'')+(r.id==='profit_tab'?' pf':'')+'" data-money="'+escapeHTML(r.id)+'" aria-pressed="'+r.on+'"><span class="ck">✓</span><span class="nm">'+escapeHTML(r.name)+(r.sub?'<small>'+escapeHTML(r.sub)+'</small>':'')+'</span><b class="'+(r.value<0?'minus':'')+'">'+(r.value<0?'−':'+')+fmtIndian(Math.abs(r.value))+'</b></button>').join('')+
 '<button type="button" class="wl-close" style="margin-top:14px" onclick="closeMoneyCalc()">✓ বন্ধ করুন</button>'
 }
 document.addEventListener('click',e=>{
