@@ -2612,6 +2612,59 @@ transition:transform .3s cubic-bezier(.32,.72,0,1);padding-bottom:env(safe-area-
 .cd-popup .cd-header{padding-top:8px;border-radius:0}
 .charge-details-header{touch-action:none}
 @media (prefers-reduced-motion:reduce){.bs-box,.cd-popup,.charge-details-sheet{transition:none!important}}
+
+/* =========================================================
+   ★ নোটিস ★
+========================================================= */
+/* নিচের বাম কোণায় ভাসমান ঘণ্টা (শুধু এডমিন)। মূল ডিজাইনে কোনো জায়গা নেয় না */
+.nt-btn{position:fixed;left:max(10px,calc(50% - 250px));bottom:max(12px,env(safe-area-inset-bottom));z-index:50;width:42px;height:42px;padding:0;border:0;border-radius:50%;background:#FDE68A;box-shadow:0 3px 12px rgba(15,23,42,.28);font-size:20px;line-height:42px;text-align:center}
+.nt-btn:active{transform:scale(.93)}
+.nt-btn b{position:absolute;top:-4px;right:-4px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#DC2626;color:#fff;font-size:11.5px;line-height:19px;text-align:center}
+/* লেখার সময় (কিবোর্ড খোলা) লুকিয়ে থাকে */
+.app:has(input:focus) .nt-btn{display:none}
+/* শেষ পর্যন্ত স্ক্রল করলে ঘণ্টার নিচে কিছু আটকে থাকে না */
+.nt-admin #panelTransaction,.nt-admin .list{padding-bottom:64px}
+.nt-top{display:flex;align-items:center;justify-content:space-between;font-size:17px;font-weight:900;margin-bottom:12px}
+.nt-top button{width:36px;height:36px;border:0;border-radius:10px;background:#F1F5F9;color:#475569;font-size:14px}
+.nt-main{width:100%;height:48px;border:0;border-radius:12px;background:#15803D;color:#fff;font-size:14px;font-weight:900}
+.nt-main:disabled{opacity:.5}
+.nt-item{border:1px solid #E2E8F0;border-radius:13px;padding:12px 13px;margin-bottom:9px}
+.nt-item.urgent{border-color:#FCA5A5;background:#FEF2F2}
+.nt-item p{margin:0;font-size:14.5px;font-weight:600;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.nt-meta{font-size:11.5px;color:#64748B;margin-top:7px;line-height:1.5}
+.nt-meta strong{color:#B91C1C}
+.nt-acts{display:flex;gap:8px;margin-top:10px}
+.nt-acts button{flex:1;height:38px;border:1px solid #E2E8F0;border-radius:9px;background:#fff;color:#475569;font-size:12.5px;font-weight:800}
+.nt-acts .del{color:#DC2626}
+.nt-acts .sure{background:#DC2626;border-color:#DC2626;color:#fff}
+.nt-empty{padding:26px 10px;text-align:center;color:#64748B;font-size:13.5px}
+.nt-lab{display:block;font-size:12px;font-weight:800;color:#475569;margin:14px 0 7px}
+.nt-text{width:100%;height:112px;resize:none;border:2px solid #E2E8F0;border-radius:12px;background:#F8FAFC;padding:11px 12px;font:600 16px/1.5 inherit;font-family:inherit;color:#172033;outline:0}
+.nt-text:focus{border-color:#15803D}
+.nt-count{font-size:11px;color:#64748B;text-align:right;margin-top:3px}
+.nt-opts{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.nt-opts button{height:42px;padding:0 4px;border:1px solid #dfe3e9;border-radius:10px;background:#fff;color:#475569;font-size:12.5px;font-weight:800}
+.nt-opts button.on{background:#111827;border-color:#111827;color:#fff}
+.nt-opts button.on.red{background:#B91C1C;border-color:#B91C1C}
+.nt-foot{display:grid;grid-template-columns:1fr 1.6fr;gap:8px;margin-top:18px}
+.nt-foot .back{height:48px;border:1px solid #E2E8F0;border-radius:12px;background:#fff;color:#526071;font-size:14px;font-weight:800}
+.nt-hint{font-size:12px;color:#64748B;line-height:1.5;margin-top:7px}
+.nt-rem{margin-top:18px;border-top:1px solid #E2E8F0;padding-top:16px}
+.nt-rem-top{display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:900}
+.nt-rem-top small{display:block;font-size:11.5px;font-weight:600;color:#64748B;margin-top:2px}
+.nt-rem p{margin:10px 0 0;padding:10px 12px;border-radius:11px;background:#B91C1C;color:#fff;font-size:13.5px;font-weight:700;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
+.nt-rem p.off{background:#F1F5F9;color:#64748B}
+.nt-sw{width:54px;height:32px;border:0;border-radius:16px;background:#94A3B8;padding:3px;flex-shrink:0;transition:background .18s}
+.nt-sw i{display:block;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .18s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.nt-sw.on{background:#15803D}
+.nt-sw.on i{transform:translateX(22px)}
+.nt-state{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:12.5px;font-weight:800;color:#15803D}
+.nt-item.off{background:#F8FAFC;border-color:#E2E8F0;border-style:dashed}
+.nt-item.off .nt-state,.nt-item.off p{color:#64748B}
+.nt-opts button.on.yel{background:#FCD34D;border-color:#F59E0B;color:#78350F}
+.nt-date{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:7px;height:46px;padding:0 6px 0 12px;border:1px solid #dfe3e9;border-radius:10px;font-size:12.5px;font-weight:800;color:#475569}
+.nt-date input{width:auto;height:36px;border:0;border-radius:8px;background:#F1F5F9;padding:0 9px;font-size:14px;font-weight:700;color:#172033;outline-color:#15803D}
+.nt-hint b{color:#172033}
 </style>
 </head>
 <body>
@@ -2905,6 +2958,7 @@ transition:transform .3s cubic-bezier(.32,.72,0,1);padding-bottom:env(safe-area-
 </section>
 
 </div>
+<button type="button" id="noticeBtn" class="nt-btn hidden" aria-label="নোটিস" onclick="openNoticeSheet()">🔔</button>
 </div>
 
 <div id="miniPopup" class="mini-popup" onclick="toggleSelectExpand(event)">
@@ -3239,7 +3293,7 @@ async function clearUserCache(){
 await Promise.all([dbClear('customers'),dbClear('agents'),dbClear('transactions')]);
 const keys=['version','txVersion','customerVersion','agentVersion',
 'settingsVersion','lastTransactionRow','notesData',
-'dueData','totalDueKD','loggedUser','walletData'];
+'dueData','totalDueKD','loggedUser','walletData','noticeData','reminderData'];
 await Promise.all(keys.map(k=>db.transaction('meta','readwrite').objectStore('meta').delete(k)))
 }
 async function saveLocalState(){
@@ -3249,7 +3303,7 @@ saveMeta('customerVersion',customerVersion),saveMeta('agentVersion',agentVersion
 saveMeta('settingsVersion',settingsVersion),saveMeta('lastTransactionRow',lastTransactionRow),
 saveMeta('loggedUser',currentUser?.username||''),saveMeta('notesData',notesData),
 saveMeta('dueData',dueData),saveMeta('totalDueKD',totalDueKD),
-saveMeta('walletData',walletData)
+saveMeta('walletData',walletData),saveMeta('noticeData',noticeData),saveMeta('reminderData',reminderData)
 ])
 }
 async function loadLocalState(){
@@ -3273,6 +3327,8 @@ notesData={dueNotes:DUE_NOTES,paymentNotes:PAYMENT_NOTES};
 notesLoaded = true;
 walletData=await getMeta('walletData',null);
 if(walletData?.rule!==WALLET_RULE)walletData=null; /* পুরনো নিয়মের হিসাব, সার্ভার থেকে নতুন আনবে */
+noticeData=await getMeta('noticeData',[])||[];
+reminderData=await getMeta('reminderData',null)||{...REMINDER_DEFAULT};
 const savedDue=await getMeta('dueData',null);
 if(savedDue&&typeof savedDue==='object'){
 dueData={totalDueKD:number(savedDue.totalDueKD||0),
@@ -3513,6 +3569,7 @@ row.appendChild(f)
 }
 
 function renderLocalData(){
+renderNotices();
 const activePanel=document.querySelector('.panel.active')?.id||'';
 let selected=$('customerPageSelect').value;
 if(!selected||![...$('customerPageSelect').options].some(o=>o.value===selected)){
@@ -5697,6 +5754,7 @@ hideSelectPopup();
 dataLoaded=false;
 customerData=[];agentData=[];allTransactionsData=[];
 walletData=null;walletChecked=false;closeWalletPopup();
+noticeData=[];closeNoticeSheet();
 dueData={totalDueKD:0,customers:[]};totalDueKD=0;
 notesData={dueNotes:DUE_NOTES,paymentNotes:PAYMENT_NOTES};notesLoaded=true;
 dataVersion=txVersion=customerVersion=agentVersion=settingsVersion='';
@@ -5929,6 +5987,8 @@ agentVersion=data.agentVersion||'';
 settingsVersion=data.settingsVersion||'';
 lastTransactionRow=Number(data.lastTransactionRow||0)||0;
 walletData=data.wallets?.rule===WALLET_RULE?data.wallets:null;
+noticeData=Array.isArray(data.notices)?data.notices:[];
+reminderData=data.reminder||{...REMINDER_DEFAULT};
 applyDueData(data);
 if(data.totalDueKD!==undefined)totalDueKD=number(data.totalDueKD);
 await saveCustomersLocal(customerData);
@@ -7395,6 +7455,162 @@ showToast('⚠️ '+error)
 }
 
 /* =========================================================
+   ★ নোটিস ★
+   শুধু এডমিন নিয়ন্ত্রণ করে, শুধু কাস্টমার অ্যাপে দেখায়। সার্ভার থেকে bootstrap-এর data.notices এ আসে।
+   notice = {id,text,urgent,until:'YYYY-MM-DD'|'',off,updatedAt}
+   off=true হলে নোটিস জমা থাকে, কিন্তু কেউ দেখে না।
+   হলুদ (urgent=false): কাস্টমার সরাতে পারে, রিফ্রেশে ফিরে আসে। লাল (urgent=true): এডমিন বন্ধ না করা পর্যন্ত থাকে।
+   reminder = {on,text,pin} কাস্টমার অ্যাপের বাকির রিমাইন্ডার, data.reminder এ আসে।
+========================================================= */
+const NOTICE_MAX=300;
+const NOTICE_DAYS=[[1,'আজকে'],[3,'৩ দিন'],[7,'৭ দিন'],[0,'সবসময়']];
+const REMINDER_MAX=120;
+const REMINDER_DEFAULT={on:true,text:'সময়মতো বাকি পরিশোধ করুন,\nওভারডিউ চার্জ এড়িয়ে চলুন।',pin:false};
+let reminderData={...REMINDER_DEFAULT};
+let noticeData=[],noticeForm=null,noticeDelId='',noticeSaving=false;
+
+function noticeDay(add=0){
+const d=new Date();d.setDate(d.getDate()+add);
+return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')
+}
+const isExpired=n=>!!n.until&&n.until<noticeDay();
+const isLive=n=>!n.off&&!isExpired(n);
+/* জরুরি আগে, তারপর নতুন আগে */
+const sortedNotices=()=>[...noticeData].sort((a,b)=>(b.urgent?1:0)-(a.urgent?1:0)||String(b.updatedAt).localeCompare(String(a.updatedAt)));
+function renderNotices(){
+const btn=$('noticeBtn');if(!btn)return;
+const admin=getRole()==='admin';
+btn.classList.toggle('hidden',!admin);
+$('app').classList.toggle('nt-admin',admin);
+const count=noticeData.filter(isLive).length;
+btn.innerHTML='🔔'+(count?'<b>'+toBn(count)+'</b>':'')
+}
+
+function openNoticeSheet(){
+if(getRole()!=='admin')return;
+noticeForm=null;noticeDelId='';
+openSheet('noticeSheet','closeNoticeSheet','<div id="noticeBody"></div>');
+renderNoticeList()
+}
+function closeNoticeSheet(){
+noticeForm=null;closeSheet('noticeSheet')
+}
+function noticeDateText(iso){
+const d=new Date(iso);
+return isNaN(d)?'':toBn(d.getDate())+' '+['জানু','ফেব্রু','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টে','অক্টো','নভে','ডিসে'][d.getMonth()]
+}
+function renderNoticeList(){
+const body=$('noticeBody');if(!body)return;
+const list=sortedNotices();
+body.innerHTML='<div class="nt-top"><span>নোটিস</span><button type="button" onclick="closeNoticeSheet()" aria-label="বন্ধ করুন">✕</button></div>'+
+(list.length?list.map(n=>{
+const id=escapeHTML(n.id);
+const meta=[n.urgent?'<strong>লাল</strong>':'হলুদ',noticeDateText(n.updatedAt),
+n.urgent?'কাস্টমার সরাতে পারবে না':'কাস্টমার সরাতে পারবে',
+n.until?noticeDateText(n.until+'T00:00:00')+(isExpired(n)?' পর্যন্ত ছিল':' পর্যন্ত দেখাবে'):'বন্ধ না করা পর্যন্ত দেখাবে'].filter(Boolean).join(' · ');
+const live=isLive(n);
+return '<div class="nt-item'+(n.urgent?' urgent':'')+(live?'':' off')+'">'+
+'<div class="nt-state"><span>'+(live?'চালু আছে':isExpired(n)?'মেয়াদ শেষ':'বন্ধ আছে')+'</span><button type="button" class="nt-sw'+(live?' on':'')+'" role="switch" aria-checked="'+live+'" aria-label="নোটিস চালু বা বন্ধ" onclick="toggleNotice(\''+id+'\')"><i></i></button></div><p>'+escapeHTML(n.text)+'</p><div class="nt-meta">'+meta+'</div>'+
+'<div class="nt-acts">'+(noticeDelId===n.id
+?'<button type="button" onclick="noticeDelId=\'\';renderNoticeList()">না, থাক</button><button type="button" class="sure" onclick="deleteNotice(\''+id+'\')">হ্যাঁ, মুছুন</button>'
+:'<button type="button" onclick="editNotice(\''+id+'\')">✏️ বদলান</button><button type="button" class="del" onclick="noticeDelId=\''+id+'\';renderNoticeList()">🗑️ মুছুন</button>')+'</div></div>'
+}).join(''):'<div class="nt-empty">এখন কোনো নোটিস নেই</div>')+
+'<button type="button" class="nt-main" onclick="editNotice(\'\')">+ নতুন নোটিস লিখুন</button>'+reminderCard()
+}
+function toggleNotice(id){
+const n=noticeData.find(x=>x.id===id);if(!n)return;
+if(isExpired(n)){editNotice(id);showToast('কতদিন দেখাবে বেছে সেভ করুন');return}
+return sendNotice({action:'toggleNotice',id,off:!n.off},n.off?'নোটিস চালু হয়েছে':'নোটিস বন্ধ হয়েছে')
+}
+function reminderCard(){
+const r=reminderData;
+return '<div class="nt-rem"><div class="nt-rem-top"><span>⏰ বাকির রিমাইন্ডার<small>কাস্টমার অ্যাপে দেখায়</small></span>'+
+'<button type="button" class="nt-sw'+(r.on?' on':'')+'" role="switch" aria-checked="'+!!r.on+'" aria-label="বাকির রিমাইন্ডার" onclick="toggleReminder()"><i></i></button></div>'+
+'<p class="'+(r.on?'':'off')+'">'+escapeHTML(r.text)+'</p>'+
+'<div class="nt-meta">'+(r.on?(r.pin?'চালু · কাস্টমার সরাতে পারবে না':'চালু · কাস্টমার সরাতে পারবে'):'বন্ধ আছে, কাস্টমার দেখছে না')+'</div>'+
+'<div class="nt-acts"><button type="button" onclick="editReminder()">✏️ লেখা ও নিয়ম বদলান</button></div></div>'
+}
+function toggleReminder(){
+const on=!reminderData.on;
+return sendNotice({action:'saveReminder',reminder:{...reminderData,on}},on?'রিমাইন্ডার চালু হয়েছে':'রিমাইন্ডার বন্ধ হয়েছে')
+}
+function editReminder(){noticeForm={kind:'reminder',id:'reminder',text:reminderData.text,pin:!!reminderData.pin};renderNoticeForm()}
+const noticeMax=()=>noticeForm?.kind?REMINDER_MAX:NOTICE_MAX;
+
+function editNotice(id){
+const n=noticeData.find(x=>x.id===id);
+noticeForm=n?{id:n.id,text:n.text,urgent:!!n.urgent,off:!!n.off&&!isExpired(n),until:isExpired(n)?noticeDay(2):n.until||''}:{id:'',text:'',urgent:false,off:false,until:noticeDay(2)};
+renderNoticeForm()
+}
+function renderNoticeForm(){
+const body=$('noticeBody'),f=noticeForm;if(!body||!f)return;
+const opts=(key,map)=>'<div class="nt-opts">'+map.map(([v,t,c])=>'<button type="button" class="'+(f[key]===v?'on ':'')+(c||'')+'" aria-pressed="'+(f[key]===v)+'" onclick="setNoticeOpt(\''+key+'\','+(typeof v==='string'?'\''+v+'\'':v)+')">'+t+'</button>').join('')+'</div>';
+body.innerHTML='<div class="nt-top"><span>'+(f.kind?'বাকির রিমাইন্ডার':f.id?'নোটিস বদলান':'নতুন নোটিস')+'</span><button type="button" onclick="closeNoticeSheet()" aria-label="বন্ধ করুন">✕</button></div>'+
+'<textarea id="noticeText" class="nt-text" maxlength="'+noticeMax()+'" placeholder="এখানে লিখুন..." aria-label="লেখা" oninput="noticeForm.text=this.value;noticeFormCheck()"></textarea>'+
+'<div class="nt-count" id="noticeCount"></div>'+
+(f.kind
+?'<span class="nt-lab">কাস্টমার কি সরাতে পারবে?</span>'+opts('pin',[[false,'হ্যাঁ, পারবে'],[true,'না, সবসময় থাকবে']])+
+'<div class="nt-hint">'+(f.pin?'যতদিন চালু রাখবেন, কাস্টমারের পেজে থাকবেই।':'পাশে চাপ দিলে সরে যাবে, রিফ্রেশ দিলে ফিরে আসবে।')+'</div>'
+:'<span class="nt-lab">কোন নোটিস</span>'+opts('urgent',[[false,'📢 হলুদ','yel'],[true,'⚠️ লাল','red']])+
+'<div class="nt-hint">'+(f.urgent?'কাস্টমার সরাতে পারবে না। আপনি বন্ধ করলে বা মেয়াদ শেষ হলে যাবে।':'কাস্টমার ✕ বা পাশে চাপ দিলে সরে যাবে, রিফ্রেশ দিলে ফিরে আসবে।')+'</div>'+
+'<span class="nt-lab">কতদিন দেখাবে</span>'+opts('until',NOTICE_DAYS.map(([d,t])=>[d?noticeDay(d-1):'',t]))+
+'<label class="nt-date" for="noticeUntil"><span>📅 নিজে তারিখ বাছুন</span><input type="date" id="noticeUntil" min="'+noticeDay()+'" value="'+escapeHTML(f.until)+'" onchange="setNoticeDate(this.value)"></label>'+
+'<div class="nt-hint">'+noticeUntilText(f.until)+'</div>')+
+'<div class="nt-foot"><button type="button" class="back" onclick="backToNoticeList()">ফিরে যান</button><button type="button" id="noticeSave" class="nt-main" onclick="saveNotice()">'+(f.id?'সেভ করুন':'নোটিস দিন')+'</button></div>';
+$('noticeText').value=f.text;
+noticeFormCheck()
+}
+function setNoticeOpt(key,value){
+if(key==='urgent'&&value!==noticeForm.urgent){ /* লাল: এডমিন বন্ধ না করা পর্যন্ত। নিজে বাছা তারিখ বদলায় না */
+const d=noticeForm.until;
+if(value&&d===noticeDay(2))noticeForm.until='';
+else if(!value&&!d)noticeForm.until=noticeDay(2)
+}
+noticeForm[key]=value;renderNoticeForm()}
+function setNoticeDate(v){
+if(v&&v<noticeDay()){showToast('⚠️ আগের তারিখ দেওয়া যাবে না');v=noticeDay()}
+noticeForm.until=v;renderNoticeForm()
+}
+function noticeUntilText(until){
+if(!until)return 'নিজে থেকে যাবে না, আপনি বন্ধ করলে তবেই যাবে।';
+const left=Math.round((new Date(until+'T00:00:00')-new Date(noticeDay()+'T00:00:00'))/864e5)+1;
+return '<b>'+noticeDateText(until+'T00:00:00')+'</b> সারাদিন দেখাবে, তারপর নিজে থেকেই চলে যাবে (আজসহ '+toBn(left)+' দিন)।'
+}
+function backToNoticeList(){noticeForm=null;renderNoticeList()}
+function noticeFormCheck(){
+$('noticeCount').textContent=toBn(noticeForm.text.length)+' / '+toBn(noticeMax());
+const b=$('noticeSave');
+b.disabled=noticeSaving||!noticeForm.text.trim();
+if(!noticeSaving)b.textContent=noticeForm.id?'সেভ করুন':'নোটিস দিন'
+}
+async function sendNotice(payload,okText){
+if(noticeSaving)return;
+noticeSaving=true;
+let ok=false,error='ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন';
+try{
+const r=await postAPI({...payload,username:currentUser?.username||'',role:currentUser?.role||''});
+if(r&&r.success&&(Array.isArray(r.data?.notices)||r.data?.reminder)){
+if(r.data.notices)noticeData=r.data.notices;
+if(r.data.reminder)reminderData=r.data.reminder;
+ok=true;saveLocalState().catch(()=>{})}
+else error=r?.error||error
+}catch(e){console.error('Notice error:',e)}
+noticeSaving=false;
+if(ok){noticeForm=null;noticeDelId='';renderNotices();renderNoticeList()}
+else if(noticeForm&&$('noticeSave'))noticeFormCheck();
+showToast(ok?'✓ '+okText:'⚠️ '+error)
+}
+function saveNotice(){
+const f=noticeForm;
+if(!f||!f.text.trim()||noticeSaving)return;
+$('noticeSave').disabled=true;$('noticeSave').textContent='সেভ হচ্ছে...';
+if(f.kind)return sendNotice({action:'saveReminder',reminder:{on:reminderData.on,text:f.text.trim(),pin:f.pin}},'রিমাইন্ডার সেভ হয়েছে');
+return sendNotice({action:'saveNotice',notice:{id:f.id||(f.newId=f.newId||'NTC-'+createTransactionId().slice(4)),text:f.text.trim(),urgent:f.urgent,off:f.off,
+until:f.until}},f.id?'নোটিস বদলানো হয়েছে':'নোটিস দেওয়া হয়েছে')
+}
+function deleteNotice(id){return sendNotice({action:'deleteNotice',id},'নোটিস মুছে ফেলা হয়েছে')}
+
+/* =========================================================
    ★ BOTTOM SHEET HELPERS ★
 ========================================================= */
 function openSheet(id,closeName,html,onTop){
@@ -7458,6 +7674,8 @@ const BACK_LAYERS=[
 [()=>isShown('idZoomOverlay'),()=>closeIdZoom()],
 [()=>isShown('typeConfirmOverlay'),()=>closeTypeConfirm()],
 [()=>!!typeTogglePopupEl,()=>closeTypeTogglePopup()],
+[()=>isShown('noticeSheet')&&!!noticeForm,()=>backToNoticeList()],
+[()=>isShown('noticeSheet'),()=>closeNoticeSheet()],
 [()=>isShown('moneySheet'),()=>closeMoneyCalc()],
 [()=>isShown('paidOutListSheet'),()=>closePaidOutList()],
 [()=>isShown('walletOverlay')&&!!walletForm&&!!walletData?.ready,()=>setWalletForm('')],
